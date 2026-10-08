@@ -1,0 +1,19 @@
+schema: '2.0'
+stages:
+  prepare:
+    cmd: python src/data/prepare.py
+    deps:
+    - path: data/raw/online_shoppers.csv
+      hash: md5
+      md5: cc6ec1db03b4f10f8de52c56ff48b085
+      size: 1072063
+      isexec: true
+    - path: src/data/prepare.py
+      hash: md5
+      md5: e3eda917c5f6bed2a8cf40fe76a45f80
+      size: 636
+    outs:
+    - path: data/processed/clean.csv
+      hash: md5
+      md5: 9d4da9ef901adbab3ad53ce5a44adb6f
+      size: 1054615

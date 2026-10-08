@@ -1,0 +1,8 @@
+stages:
+  prepare:
+    cmd: python src/data/prepare.py
+    deps:
+    - data/raw/online_shoppers.csv
+    - src/data/prepare.py
+    outs:
+    - data/processed/clean.csv
