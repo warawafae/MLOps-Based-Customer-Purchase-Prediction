@@ -1,0 +1,5 @@
+outs:
+- md5: acf06c6743e0f802ebaf157757f572ca
+  size: 1123456
+  hash: md5
+  path: online_shoppers.csv
