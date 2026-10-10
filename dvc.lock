@@ -1,7 +1,7 @@
 schema: '2.0'
 stages:
   prepare:
-    cmd: python src/data/prepare.py
+    cmd: uv run python -m src.data.prepare
     deps:
     - path: data/raw/online_shoppers.csv
       hash: md5
@@ -12,8 +12,111 @@ stages:
       hash: md5
       md5: e3eda917c5f6bed2a8cf40fe76a45f80
       size: 636
+      isexec: true
     outs:
     - path: data/processed/clean.csv
       hash: md5
       md5: 9d4da9ef901adbab3ad53ce5a44adb6f
       size: 1054615
+      isexec: true
+  split:
+    cmd: uv run python -m src.data.split
+    deps:
+    - path: data/processed/clean.csv
+      hash: md5
+      md5: 9d4da9ef901adbab3ad53ce5a44adb6f
+      size: 1054615
+      isexec: true
+    - path: src/data/split.py
+      hash: md5
+      md5: 82b69d7e82fb5e8bbf85d0f1412399b5
+      size: 1618
+      isexec: true
+    params:
+      params.yaml:
+        split.random_state: 42
+        split.test_size: 0.2
+    outs:
+    - path: data/split/X_test.csv
+      hash: md5
+      md5: 53c6821e6de9c8d30101aa58fb7469f1
+      size: 206444
+      isexec: true
+    - path: data/split/X_train.csv
+      hash: md5
+      md5: d7d24b6e2a0b7f93e20b8738a2dbafdf
+      size: 823982
+      isexec: true
+    - path: data/split/y_test.csv
+      hash: md5
+      md5: 35370c3504311f4989bf660e3b868ccc
+      size: 4890
+      isexec: true
+    - path: data/split/y_train.csv
+      hash: md5
+      md5: 5090ed12ed3533f2f95f600b8243352e
+      size: 19536
+      isexec: true
+  train:
+    cmd: uv run python -m src.models.train
+    deps:
+    - path: data/split/X_train.csv
+      hash: md5
+      md5: d7d24b6e2a0b7f93e20b8738a2dbafdf
+      size: 823982
+      isexec: true
+    - path: data/split/y_train.csv
+      hash: md5
+      md5: 5090ed12ed3533f2f95f600b8243352e
+      size: 19536
+      isexec: true
+    - path: params.yaml
+      hash: md5
+      md5: 1085c0203fb7f3b5d8f08ccd67843d83
+      size: 516
+      isexec: true
+    - path: src/features/preprocessing.py
+      hash: md5
+      md5: 97540262d1584dffd7c10e7703b38541
+      size: 1155
+      isexec: true
+    - path: src/models/train.py
+      hash: md5
+      md5: 092e9a90cf18bb99a5a30978ba81e823
+      size: 1234
+      isexec: true
+    outs:
+    - path: models/logistic_regression_pipeline.joblib
+      hash: md5
+      md5: 9093d8adb2cb15ca0cd6178a8b82aaa5
+      size: 7930
+      isexec: true
+  evaluate:
+    cmd: uv run python -m src.models.evaluate
+    deps:
+    - path: data/split/X_test.csv
+      hash: md5
+      md5: 53c6821e6de9c8d30101aa58fb7469f1
+      size: 206444
+      isexec: true
+    - path: data/split/y_test.csv
+      hash: md5
+      md5: 35370c3504311f4989bf660e3b868ccc
+      size: 4890
+      isexec: true
+    - path: models/logistic_regression_pipeline.joblib
+      hash: md5
+      md5: 9093d8adb2cb15ca0cd6178a8b82aaa5
+      size: 7930
+      isexec: true
+    - path: src/models/evaluate.py
+      hash: md5
+      md5: 3f2ad488b58e96ae80404cbd1c9629f3
+      size: 2266
+      isexec: true
+    outs:
+    - path: reports/metrics.json
+      hash: md5
+      md5: c42177b0ef60f932a80ac23293562cb2
+      size: 320
+      isexec: true

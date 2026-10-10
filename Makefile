@@ -5,16 +5,16 @@ test:
 	uv run pytest -q
 
 prepare:
-	python -m src.data.prepare
+	uv run python -m src.data.prepare
 
 split:
-	python -m src.data.split
+	uv run python -m src.data.split
 
 train:
-	python -m src.models.train
+	uv run python -m src.models.train
 
 evaluate:
-	python -m src.models.evaluate
+	uv run python -m src.models.evaluate
 
 dvc-repro:
 	dvc repro
