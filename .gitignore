@@ -1,2 +1,17 @@
 .venv/
 __pycache__/
+# Python
+.venv/
+__pycache__/
+*.pyc
+
+# DVC-managed datasets
+data/raw/*.csv
+data/processed/*.csv
+data/split/*.csv
+
+# Trained models
+models/*.joblib
+
+# Generated reports
+reports/*.json

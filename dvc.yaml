@@ -1,8 +1,44 @@
 stages:
+
   prepare:
     cmd: python src/data/prepare.py
     deps:
-    - data/raw/online_shoppers.csv
-    - src/data/prepare.py
+      - data/raw/online_shoppers.csv
+      - src/data/prepare.py
     outs:
-    - data/processed/clean.csv
+      - data/processed/clean.csv
+
+  split:
+    cmd: python -m src.data.split
+    deps:
+      - data/processed/clean.csv
+      - src/data/split.py
+    params:
+      - split.test_size
+      - split.random_state
+    outs:
+      - data/split/X_train.csv
+      - data/split/X_test.csv
+      - data/split/y_train.csv
+      - data/split/y_test.csv
+
+  train:
+    cmd: python -m src.models.train
+    deps:
+      - data/split/X_train.csv
+      - data/split/y_train.csv
+      - src/models/train.py
+      - src/features/preprocessing.py
+      - params.yaml
+    outs:
+      - models/logistic_regression_pipeline.joblib
+
+  evaluate:
+    cmd: python -m src.models.evaluate
+    deps:
+      - models/logistic_regression_pipeline.joblib
+      - data/split/X_test.csv
+      - data/split/y_test.csv
+      - src/models/evaluate.py
+    metrics:
+      - reports/metrics.json

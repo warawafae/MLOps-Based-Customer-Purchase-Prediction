@@ -1,17 +1,20 @@
 preprocessing:
   target: Revenue
+
   log_columns:
     - Administrative_Duration
     - Informational_Duration
     - ProductRelated
     - ProductRelated_Duration
     - PageValues
+
   numeric_columns:
     - Administrative
     - Informational
     - BounceRates
     - ExitRates
     - SpecialDay
+
   categorical_columns:
     - Month
     - VisitorType
@@ -19,5 +22,10 @@ preprocessing:
     - Browser
     - Region
     - TrafficType
+
   binary_columns:
     - Weekend
+
+split:
+  test_size: 0.2
+  random_state: 42
