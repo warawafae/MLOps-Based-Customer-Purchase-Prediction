@@ -15,3 +15,5 @@ models/*.joblib
 
 # Generated reports
 reports/*.json
+mlruns/
+mlflow.db

@@ -74,23 +74,19 @@ stages:
       hash: md5
       md5: 1085c0203fb7f3b5d8f08ccd67843d83
       size: 516
-      isexec: true
     - path: src/features/preprocessing.py
       hash: md5
       md5: 97540262d1584dffd7c10e7703b38541
       size: 1155
-      isexec: true
     - path: src/models/train.py
       hash: md5
-      md5: 092e9a90cf18bb99a5a30978ba81e823
-      size: 1234
-      isexec: true
+      md5: 8e4eef7ab6c44c05630cd88d5e29e54e
+      size: 1727
     outs:
     - path: models/logistic_regression_pipeline.joblib
       hash: md5
-      md5: 9093d8adb2cb15ca0cd6178a8b82aaa5
+      md5: 5ae05f530c00e56d16afd32cd68e1a20
       size: 7930
-      isexec: true
   evaluate:
     cmd: uv run python -m src.models.evaluate
     deps:
@@ -106,17 +102,14 @@ stages:
       isexec: true
     - path: models/logistic_regression_pipeline.joblib
       hash: md5
-      md5: 9093d8adb2cb15ca0cd6178a8b82aaa5
+      md5: 5ae05f530c00e56d16afd32cd68e1a20
       size: 7930
-      isexec: true
     - path: src/models/evaluate.py
       hash: md5
-      md5: 3f2ad488b58e96ae80404cbd1c9629f3
-      size: 2266
-      isexec: true
+      md5: 010f94f4661281c22295d72479efd575
+      size: 3183
     outs:
     - path: reports/metrics.json
       hash: md5
       md5: c42177b0ef60f932a80ac23293562cb2
       size: 320
-      isexec: true

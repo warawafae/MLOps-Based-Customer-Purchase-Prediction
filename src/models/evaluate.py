@@ -2,6 +2,7 @@ import os
 import json
 
 import joblib
+import mlflow
 import pandas as pd
 from sklearn.metrics import (
     accuracy_score,
@@ -20,6 +21,8 @@ Y_TEST_PATH = "data/split/y_test.csv"
 
 METRICS_DIR = "reports"
 METRICS_PATH = os.path.join(METRICS_DIR, "metrics.json")
+
+EXPERIMENT_NAME = "purchase-intention"
 
 
 def main():
@@ -85,6 +88,34 @@ def main():
         json.dump(metrics, f, indent=4)
 
     print(f"\nMetrics saved to: {METRICS_PATH}")
+
+    # 7. Envoyer les métriques dans le dernier run MLflow (celui de train.py)
+    runs = mlflow.search_runs(
+        experiment_names=[EXPERIMENT_NAME],
+        order_by=["attributes.start_time DESC"],
+        max_results=1,
+        output_format="list",
+    )
+    if not runs:
+        raise RuntimeError("No MLflow run found. Run the train step first.")
+
+    tn, fp, fn, tp = cm.ravel()
+
+    with mlflow.start_run(run_id=runs[0].info.run_id):
+        mlflow.log_metrics({
+            "accuracy": accuracy,
+            "precision": precision,
+            "recall": recall,
+            "f1_score": f1,
+            "roc_auc": roc_auc,
+            "tn": int(tn),
+            "fp": int(fp),
+            "fn": int(fn),
+            "tp": int(tp),
+        })
+        mlflow.log_artifact(METRICS_PATH)
+
+    print(f"Metrics logged to MLflow run: {runs[0].info.run_id}")
 
 
 if __name__ == "__main__":
