@@ -17,3 +17,10 @@ models/*.joblib
 reports/*.json
 mlruns/
 mlflow.db
+.env
+
+# Personal configuration and secrets
+config/app.env
+config/*.env
+!.env.example
+!config/app.env.example

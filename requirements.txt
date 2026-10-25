@@ -1,12 +1,13 @@
-pandas
-numpy
+pandas==3.0.6
+numpy==2.5.3
 scikit-learn
 matplotlib
 seaborn
-mlflow
+mlflow==3.17.0
 joblib
 fastapi
 uvicorn
 pytest
 dvc
 pyyaml
+python-dotenv

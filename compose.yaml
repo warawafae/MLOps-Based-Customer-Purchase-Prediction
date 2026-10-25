@@ -1,0 +1,14 @@
+
+services:
+  purchase-intention-api:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: purchase-intention-api:1.0
+    container_name: purchase-intention-api
+    ports:
+      - "${API_PORT:-8014}:8000"
+    env_file:
+      - path: ./.env
+        required: true
+    restart: unless-stopped

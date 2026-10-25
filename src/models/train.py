@@ -1,4 +1,5 @@
 import os
+import tempfile
 
 import joblib
 import mlflow
@@ -50,8 +51,12 @@ def main():
         # Fit ONLY on training data
         pipeline.fit(X_train, y_train)
 
-        # Log the complete pipeline in MLflow
-        mlflow.sklearn.log_model(pipeline, "model")
+        # Save the pipeline in MLflow format, then upload it as plain run
+        # artifacts under "model/" (works on hosted servers like DagsHub)
+        with tempfile.TemporaryDirectory() as tmp:
+            local_model_dir = os.path.join(tmp, "model")
+            mlflow.sklearn.save_model(pipeline, local_model_dir)
+            mlflow.log_artifacts(local_model_dir, artifact_path="model")
 
     # Keep saving the joblib file so the DVC stage still works
     os.makedirs(MODEL_DIR, exist_ok=True)
