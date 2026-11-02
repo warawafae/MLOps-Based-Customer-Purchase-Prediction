@@ -29,3 +29,13 @@ preprocessing:
 split:
   test_size: 0.2
   random_state: 42
+train:
+  logistic_regression:
+    max_iter: 1000
+    class_weight: balanced
+    random_state: 42
+  random_forest:
+    n_estimators: 200
+    max_depth: 10
+    class_weight: balanced
+    random_state: 42

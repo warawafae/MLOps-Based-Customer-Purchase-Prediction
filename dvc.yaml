@@ -29,16 +29,26 @@ stages:
       - data/split/y_train.csv
       - src/models/train.py
       - src/features/preprocessing.py
-      - params.yaml
+    params:
+      - preprocessing
+      - train
     outs:
       - models/logistic_regression_pipeline.joblib
+      - models/random_forest_pipeline.joblib
+      - models/run_ids.json
 
   evaluate:
     cmd: uv run python -m src.models.evaluate
     deps:
       - models/logistic_regression_pipeline.joblib
+      - models/random_forest_pipeline.joblib
+      - models/run_ids.json
       - data/split/X_test.csv
       - data/split/y_test.csv
       - src/models/evaluate.py
+    outs:
+      - reports/comparison.json
     metrics:
       - reports/metrics.json
+      - reports/metrics_logistic_regression.json
+      - reports/metrics_random_forest.json
