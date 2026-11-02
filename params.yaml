@@ -39,3 +39,10 @@ train:
     max_depth: 10
     class_weight: balanced
     random_state: 42
+
+validation:
+  min_rows: 1000
+  max_missing_ratio: 0.01
+  max_duplicate_ratio: 0.05
+  min_positive_rate: 0.05
+  max_positive_rate: 0.40

@@ -8,6 +8,10 @@ stages:
       md5: cc6ec1db03b4f10f8de52c56ff48b085
       size: 1072063
       isexec: true
+    - path: reports/data_validation.json
+      hash: md5
+      md5: 3f1635ab6faec981e2369ddc654c40ae
+      size: 1883
     - path: src/data/prepare.py
       hash: md5
       md5: e3eda917c5f6bed2a8cf40fe76a45f80
@@ -18,7 +22,6 @@ stages:
       hash: md5
       md5: 9d4da9ef901adbab3ad53ce5a44adb6f
       size: 1054615
-      isexec: true
   split:
     cmd: uv run python -m src.data.split
     deps:
@@ -175,3 +178,28 @@ stages:
       hash: md5
       md5: 28f5341923f33730f6e7b72949b8d645
       size: 319
+  validate:
+    cmd: uv run python -m src.data.validate
+    deps:
+    - path: data/raw/online_shoppers.csv
+      hash: md5
+      md5: cc6ec1db03b4f10f8de52c56ff48b085
+      size: 1072063
+      isexec: true
+    - path: src/data/validate.py
+      hash: md5
+      md5: a85d79e43ca4e57f0f53e1b8ecfbc3a8
+      size: 5789
+    params:
+      params.yaml:
+        validation:
+          min_rows: 1000
+          max_missing_ratio: 0.01
+          max_duplicate_ratio: 0.05
+          min_positive_rate: 0.05
+          max_positive_rate: 0.4
+    outs:
+    - path: reports/data_validation.json
+      hash: md5
+      md5: 3f1635ab6faec981e2369ddc654c40ae
+      size: 1883

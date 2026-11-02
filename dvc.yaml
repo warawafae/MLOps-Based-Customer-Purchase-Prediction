@@ -1,10 +1,20 @@
 stages:
-
+  validate:
+    cmd: uv run python -m src.data.validate
+    deps:
+      - data/raw/online_shoppers.csv
+      - src/data/validate.py
+    params:
+      - validation
+    outs:
+      - reports/data_validation.json:
+          cache: false
   prepare:
     cmd: uv run python -m src.data.prepare
     deps:
       - data/raw/online_shoppers.csv
       - src/data/prepare.py
+      - reports/data_validation.json
     outs:
       - data/processed/clean.csv
 
