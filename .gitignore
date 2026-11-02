@@ -24,3 +24,12 @@ config/app.env
 config/*.env
 !.env.example
 !config/app.env.example
+
+# Terraform
+**/.terraform/*
+*.tfstate
+*.tfstate.*
+*.tfvars
+*.tfvars.json
+crash.log
+crash.*.log
