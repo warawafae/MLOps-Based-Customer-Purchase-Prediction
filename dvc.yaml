@@ -62,3 +62,14 @@ stages:
       - reports/metrics.json
       - reports/metrics_logistic_regression.json
       - reports/metrics_random_forest.json
+  
+  quality_gate:
+    cmd: uv run python -m src.models.quality_gate
+    deps:
+      - reports/comparison.json
+      - src/models/quality_gate.py
+    params:
+      - quality_gate
+    outs:
+      - reports/gate_decision.json:
+          cache: false

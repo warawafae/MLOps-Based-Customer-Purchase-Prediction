@@ -203,3 +203,26 @@ stages:
       hash: md5
       md5: 3f1635ab6faec981e2369ddc654c40ae
       size: 1883
+  quality_gate:
+    cmd: uv run python -m src.models.quality_gate
+    deps:
+    - path: reports/comparison.json
+      hash: md5
+      md5: 0404f983d3b1659ee3147590693607e1
+      size: 610
+    - path: src/models/quality_gate.py
+      hash: md5
+      md5: 8abfc5bb5afca7e6e81c0eb60c6d00c3
+      size: 2824
+    params:
+      params.yaml:
+        quality_gate:
+          min_recall: 0.75
+          min_precision: 0.4
+          min_f1: 0.6
+          min_roc_auc: 0.88
+    outs:
+    - path: reports/gate_decision.json
+      hash: md5
+      md5: 7e77b007bb427bd69b7a4bc0752ff7c8
+      size: 529

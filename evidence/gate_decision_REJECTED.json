@@ -1,0 +1,25 @@
+{
+    "decision": "rejected",
+    "candidate": null,
+    "reason": "No model meets every threshold: logistic_regression: recall 0.8115 < 0.9; random_forest: recall 0.8377 < 0.9",
+    "thresholds": {
+        "min_recall": 0.9,
+        "min_precision": 0.4,
+        "min_f1": 0.6,
+        "min_roc_auc": 0.88
+    },
+    "models": {
+        "logistic_regression": {
+            "passed": false,
+            "failures": [
+                "recall 0.8115 < 0.9"
+            ]
+        },
+        "random_forest": {
+            "passed": false,
+            "failures": [
+                "recall 0.8377 < 0.9"
+            ]
+        }
+    }
+}

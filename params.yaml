@@ -46,3 +46,9 @@ validation:
   max_duplicate_ratio: 0.05
   min_positive_rate: 0.05
   max_positive_rate: 0.40
+
+quality_gate:
+  min_recall: 0.75
+  min_precision: 0.40
+  min_f1: 0.60
+  min_roc_auc: 0.88
