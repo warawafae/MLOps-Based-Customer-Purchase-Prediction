@@ -188,8 +188,8 @@ stages:
       isexec: true
     - path: src/data/validate.py
       hash: md5
-      md5: a85d79e43ca4e57f0f53e1b8ecfbc3a8
-      size: 5789
+      md5: 5caab32ea587a46b4532dfa3509600d2
+      size: 5843
     params:
       params.yaml:
         validation:

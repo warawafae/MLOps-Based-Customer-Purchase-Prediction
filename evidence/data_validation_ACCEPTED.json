@@ -1,0 +1,67 @@
+{
+    "input": "data/raw/online_shoppers.csv",
+    "n_rows": 12330,
+    "status": "passed",
+    "checks": [
+        {
+            "name": "schema_columns",
+            "severity": "error",
+            "passed": true,
+            "detail": "missing=[], unexpected=[]"
+        },
+        {
+            "name": "min_rows",
+            "severity": "error",
+            "passed": true,
+            "detail": "12330 rows (minimum 1000)"
+        },
+        {
+            "name": "missing_values",
+            "severity": "error",
+            "passed": true,
+            "detail": "worst column has 0.00% missing (maximum 1.00%)"
+        },
+        {
+            "name": "numeric_types",
+            "severity": "error",
+            "passed": true,
+            "detail": "non-numeric columns: []"
+        },
+        {
+            "name": "non_negative_values",
+            "severity": "error",
+            "passed": true,
+            "detail": "columns with negative values: []"
+        },
+        {
+            "name": "rates_between_0_and_1",
+            "severity": "error",
+            "passed": true,
+            "detail": "columns outside [0, 1]: []"
+        },
+        {
+            "name": "allowed_categories",
+            "severity": "error",
+            "passed": true,
+            "detail": "unexpected values: {}"
+        },
+        {
+            "name": "boolean_columns",
+            "severity": "error",
+            "passed": true,
+            "detail": "columns with non-boolean values: []"
+        },
+        {
+            "name": "target_positive_rate",
+            "severity": "error",
+            "passed": true,
+            "detail": "15.47% positive (allowed 5% to 40%)"
+        },
+        {
+            "name": "duplicate_rows",
+            "severity": "warning",
+            "passed": true,
+            "detail": "1.01% duplicate rows (maximum 5%)"
+        }
+    ]
+}

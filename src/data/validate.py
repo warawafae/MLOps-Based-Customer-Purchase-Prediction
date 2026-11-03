@@ -102,13 +102,15 @@ def run_checks(df, p):
     add("boolean_columns", not bad_bool, f"columns with non-boolean values: {bad_bool}")
 
     # 8. Target balance
-    if TARGET in df.columns and not bad_bool:
+    if TARGET in df.columns and not bad_bool and not df[TARGET].isna().any():
+
         rate = float(df[TARGET].astype(int).mean())
         ok = p["min_positive_rate"] <= rate <= p["max_positive_rate"]
         add("target_positive_rate", ok,
             f"{rate:.2%} positive (allowed {p['min_positive_rate']:.0%} to {p['max_positive_rate']:.0%})")
     else:
-        add("target_positive_rate", False, "target column missing or invalid")
+        add("target_positive_rate", False, "target column missing, invalid or has missing values")
+
 
     # 9. Duplicates (warning only)
     dup = float(df.duplicated().mean())
