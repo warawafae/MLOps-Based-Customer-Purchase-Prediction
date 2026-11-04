@@ -1,0 +1,21 @@
+{
+    "timestamp": "2026-11-04T12:10:10+00:00",
+    "action": "not_promoted",
+    "model": "random_forest",
+    "version": "2",
+    "champion_before": "1",
+    "champion_after": "1",
+    "candidate_metrics": {
+        "f1_score": 0.6659729448491155,
+        "recall": 0.837696335078534,
+        "precision": 0.5526770293609672,
+        "roc_auc": 0.9287472442526618
+    },
+    "champion_metrics": {
+        "f1_score": 0.6574761399787911,
+        "recall": 0.8115183246073299,
+        "precision": 0.5525846702317291,
+        "roc_auc": 0.9258039662419361
+    },
+    "reason": "F1 gain +0.0085 is below the required margin 0.01: the champion is kept."
+}

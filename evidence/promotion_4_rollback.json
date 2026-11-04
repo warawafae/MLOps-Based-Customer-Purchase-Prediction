@@ -1,0 +1,9 @@
+{
+    "timestamp": "2026-11-04T11:55:42+00:00",
+    "action": "rollback",
+    "model": "purchase-intention-model",
+    "version": 1,
+    "champion_before": 2,
+    "champion_after": 1,
+    "reason": "Rolled back from version 2 to version 1."
+}

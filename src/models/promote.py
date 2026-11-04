@@ -59,8 +59,18 @@ def get_version_by_alias(client, name, alias):
         return None
 
 
-def metrics_of(model_version):
-    return {k: float(model_version.tags[k]) for k in METRIC_KEYS}
+def metrics_of(client, model_version):
+    """Metrics of a version: from its tags, or from its training run if the tags are missing."""
+    if all(k in model_version.tags for k in METRIC_KEYS):
+        return {k: float(model_version.tags[k]) for k in METRIC_KEYS}
+    run_metrics = client.get_run(model_version.run_id).data.metrics
+    missing = [k for k in METRIC_KEYS if k not in run_metrics]
+    if missing:
+        raise RuntimeError(
+            f"Cannot read metrics {missing} for version {model_version.version}: "
+            "no tags and the training run does not have them."
+        )
+    return {k: run_metrics[k] for k in METRIC_KEYS}
 
 
 def register_candidate(client, name, model_type, run_id, metrics):
@@ -122,7 +132,7 @@ def main():
 
     # 3. Compare with the current champion
     champion_mv = get_version_by_alias(client, name, CHAMPION)
-    champion_metrics = metrics_of(champion_mv) if champion_mv else None
+    champion_metrics = metrics_of(client, champion_mv) if champion_mv else None
 
     if champion_mv and champion_mv.version == mv.version:
         entry = log_decision({"action": "no_change", "model": candidate, "version": mv.version,
