@@ -1,0 +1,16 @@
+{
+    "timestamp": "2026-11-03T20:59:10+00:00",
+    "action": "bootstrap",
+    "model": "logistic_regression",
+    "version": 1,
+    "champion_before": null,
+    "champion_after": 1,
+    "candidate_metrics": {
+        "f1_score": 0.6574761399787911,
+        "recall": 0.8115183246073299,
+        "precision": 0.5525846702317291,
+        "roc_auc": 0.9258039662419361
+    },
+    "champion_metrics": null,
+    "reason": "No champion yet: the first accepted model becomes the baseline."
+}

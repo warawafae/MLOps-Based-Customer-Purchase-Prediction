@@ -52,3 +52,10 @@ quality_gate:
   min_precision: 0.40
   min_f1: 0.60
   min_roc_auc: 0.88
+
+registry:
+  model_name: purchase-intention-model
+
+promotion:
+  min_f1_improvement: 0.01
+  max_recall_drop: 0.02
