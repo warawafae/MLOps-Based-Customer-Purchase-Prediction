@@ -1,0 +1,83 @@
+{
+    "scenario": "degraded",
+    "batch_size": 1000,
+    "thresholds": {
+        "psi_warning": 0.1,
+        "psi_critical": 0.25,
+        "critical_features": 2
+    },
+    "status": "CRITICAL",
+    "action": "Act now: freeze promotions, check the data pipeline, and decide between a fix, retraining or rollback.",
+    "features_critical": 3,
+    "features_at_least_warning": 3,
+    "features": {
+        "Administrative_Duration": {
+            "psi": 0.0045,
+            "status": "ok"
+        },
+        "Informational_Duration": {
+            "psi": 0.0,
+            "status": "ok"
+        },
+        "ProductRelated": {
+            "psi": 0.0092,
+            "status": "ok"
+        },
+        "ProductRelated_Duration": {
+            "psi": 0.3419,
+            "status": "critical"
+        },
+        "PageValues": {
+            "psi": 1.425,
+            "status": "critical"
+        },
+        "Administrative": {
+            "psi": 0.0021,
+            "status": "ok"
+        },
+        "Informational": {
+            "psi": 0.0011,
+            "status": "ok"
+        },
+        "BounceRates": {
+            "psi": 0.0038,
+            "status": "ok"
+        },
+        "ExitRates": {
+            "psi": 0.0044,
+            "status": "ok"
+        },
+        "SpecialDay": {
+            "psi": 0.0004,
+            "status": "ok"
+        },
+        "Month": {
+            "psi": 0.0066,
+            "status": "ok"
+        },
+        "VisitorType": {
+            "psi": 1.7652,
+            "status": "critical"
+        },
+        "OperatingSystems": {
+            "psi": 0.011,
+            "status": "ok"
+        },
+        "Browser": {
+            "psi": 0.0246,
+            "status": "ok"
+        },
+        "Region": {
+            "psi": 0.0075,
+            "status": "ok"
+        },
+        "TrafficType": {
+            "psi": 0.0188,
+            "status": "ok"
+        },
+        "Weekend": {
+            "psi": 0.0001,
+            "status": "ok"
+        }
+    }
+}

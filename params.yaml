@@ -59,3 +59,11 @@ registry:
 promotion:
   min_f1_improvement: 0.01
   max_recall_drop: 0.02
+
+monitoring:
+  seed: 42
+  batch_size: 1000
+  drift:
+    psi_warning: 0.10
+    psi_critical: 0.25
+    critical_features: 2

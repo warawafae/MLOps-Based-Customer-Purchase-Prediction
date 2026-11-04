@@ -1,0 +1,83 @@
+{
+    "scenario": "stable",
+    "batch_size": 1000,
+    "thresholds": {
+        "psi_warning": 0.1,
+        "psi_critical": 0.25,
+        "critical_features": 2
+    },
+    "status": "OK",
+    "action": "No action: keep serving the current champion.",
+    "features_critical": 0,
+    "features_at_least_warning": 0,
+    "features": {
+        "Administrative_Duration": {
+            "psi": 0.0045,
+            "status": "ok"
+        },
+        "Informational_Duration": {
+            "psi": 0.0,
+            "status": "ok"
+        },
+        "ProductRelated": {
+            "psi": 0.0092,
+            "status": "ok"
+        },
+        "ProductRelated_Duration": {
+            "psi": 0.0111,
+            "status": "ok"
+        },
+        "PageValues": {
+            "psi": 0.0004,
+            "status": "ok"
+        },
+        "Administrative": {
+            "psi": 0.0021,
+            "status": "ok"
+        },
+        "Informational": {
+            "psi": 0.0011,
+            "status": "ok"
+        },
+        "BounceRates": {
+            "psi": 0.0038,
+            "status": "ok"
+        },
+        "ExitRates": {
+            "psi": 0.0044,
+            "status": "ok"
+        },
+        "SpecialDay": {
+            "psi": 0.0004,
+            "status": "ok"
+        },
+        "Month": {
+            "psi": 0.0066,
+            "status": "ok"
+        },
+        "VisitorType": {
+            "psi": 0.0041,
+            "status": "ok"
+        },
+        "OperatingSystems": {
+            "psi": 0.011,
+            "status": "ok"
+        },
+        "Browser": {
+            "psi": 0.0246,
+            "status": "ok"
+        },
+        "Region": {
+            "psi": 0.0075,
+            "status": "ok"
+        },
+        "TrafficType": {
+            "psi": 0.0188,
+            "status": "ok"
+        },
+        "Weekend": {
+            "psi": 0.0001,
+            "status": "ok"
+        }
+    }
+}
