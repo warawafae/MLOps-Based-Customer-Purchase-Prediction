@@ -1,0 +1,23 @@
+{
+    "scenario": "stable",
+    "url": "http://localhost:8000",
+    "summary": {
+        "requests": 200,
+        "error_rate": 1.0,
+        "status_codes": {
+            "no_response": 200
+        },
+        "latency_ms_p50": null,
+        "latency_ms_p95": null,
+        "predicted_buyer_rate": null,
+        "mean_purchase_probability": null
+    },
+    "baseline_buyer_rate": 0.205,
+    "buyer_rate_relative_change": null,
+    "service_level": "CRITICAL",
+    "model_level": "OK",
+    "status": "CRITICAL",
+    "actions": [
+        "Act now: check the API logs and /health. If a new version was deployed, redeploy the previous image tag."
+    ]
+}

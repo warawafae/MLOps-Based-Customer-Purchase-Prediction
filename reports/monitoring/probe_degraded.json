@@ -1,0 +1,23 @@
+{
+    "scenario": "degraded",
+    "url": "http://localhost:8000",
+    "summary": {
+        "requests": 200,
+        "error_rate": 0.0,
+        "status_codes": {
+            "200": 200
+        },
+        "latency_ms_p50": 20.301825001297402,
+        "latency_ms_p95": 28.815657298764545,
+        "predicted_buyer_rate": 0.03,
+        "mean_purchase_probability": 0.18271999097399444
+    },
+    "baseline_buyer_rate": 0.205,
+    "buyer_rate_relative_change": 0.8536585365853658,
+    "service_level": "OK",
+    "model_level": "CRITICAL",
+    "status": "CRITICAL",
+    "actions": [
+        "Act now: run the drift check. If inputs look normal, roll back the champion alias to 'previous' and restart the service. If inputs drifted, fix the data pipeline or retrain."
+    ]
+}

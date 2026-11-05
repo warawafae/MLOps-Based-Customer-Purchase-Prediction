@@ -67,3 +67,15 @@ monitoring:
     psi_warning: 0.10
     psi_critical: 0.25
     critical_features: 2
+  probe:
+    base_url: http://localhost:8000
+    n_requests: 200
+    timeout_s: 5
+  service:
+    error_rate_warning: 0.01
+    error_rate_critical: 0.05
+    p95_latency_ms_warning: 500
+    p95_latency_ms_critical: 1500
+  model:
+    buyer_rate_change_warning: 0.25
+    buyer_rate_change_critical: 0.50

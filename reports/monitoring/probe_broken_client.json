@@ -1,0 +1,23 @@
+{
+    "scenario": "broken_client",
+    "url": "http://localhost:8000",
+    "summary": {
+        "requests": 200,
+        "error_rate": 1.0,
+        "status_codes": {
+            "422": 200
+        },
+        "latency_ms_p50": 2.072635499644093,
+        "latency_ms_p95": 3.2294326518240264,
+        "predicted_buyer_rate": null,
+        "mean_purchase_probability": null
+    },
+    "baseline_buyer_rate": 0.205,
+    "buyer_rate_relative_change": null,
+    "service_level": "CRITICAL",
+    "model_level": "OK",
+    "status": "CRITICAL",
+    "actions": [
+        "Act now: check the API logs and /health. If a new version was deployed, redeploy the previous image tag."
+    ]
+}
