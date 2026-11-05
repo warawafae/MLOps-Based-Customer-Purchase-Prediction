@@ -78,7 +78,7 @@ class VisitorFeatures(BaseModel):
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     # Load the registered model once when the API starts.
-    app.state.model = mlflow.pyfunc.load_model(MODEL_URI)
+    app.state.model = mlflow.sklearn.load_model(MODEL_URI)
     yield
     app.state.model = None
 
