@@ -11,3 +11,5 @@ pytest
 dvc
 pyyaml
 python-dotenv
+httpx
+python-dotenv
