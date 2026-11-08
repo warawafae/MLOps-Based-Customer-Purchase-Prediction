@@ -17,9 +17,6 @@ train:
 evaluate:
 	uv run python -m src.models.evaluate
 
-register:
-	uv run python -m src.models.register
-
 mlflow-ui:
 	uv run mlflow ui --backend-store-uri sqlite:///mlflow.db
 
