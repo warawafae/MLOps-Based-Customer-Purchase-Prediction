@@ -34,7 +34,7 @@ dvc-pull:
 
 clean:
 	rm -rf __pycache__
-	find src tests -type d -name __pycache__ -exec rm -rf {}
+	find src tests -type d -name __pycache__ -exec rm -rf {} +
 api:
 	uv run uvicorn src.api.main:app --host 127.0.0.1 --port 8000
 
@@ -72,3 +72,33 @@ aws-identity:
 
 docker-check:
 	docker info
+
+# Lifecycle shortcuts
+.PHONY: pipeline validate gate promote rollback drift probe feedback
+pipeline:
+	uv run dvc repro
+
+validate:
+	uv run python -m src.data.validate
+
+gate:
+	uv run python -m src.models.quality_gate
+
+promote:
+	uv run python -m src.models.promote
+
+rollback:
+	uv run python -m src.models.rollback
+
+drift:
+	uv run python -m src.monitoring.drift --scenario stable
+	uv run python -m src.monitoring.drift --scenario degraded
+
+probe:
+	uv run python -m src.monitoring.probe --scenario stable
+	uv run python -m src.monitoring.probe --scenario degraded
+	uv run python -m src.monitoring.probe --scenario broken_client
+
+feedback:
+	uv run python -m src.monitoring.feedback collect --scenario degraded
+	uv run python -m src.monitoring.feedback evaluate --scenario degraded
