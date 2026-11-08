@@ -79,3 +79,8 @@ monitoring:
   model:
     buyer_rate_change_warning: 0.25
     buyer_rate_change_critical: 0.50
+  feedback:
+    n_sessions: 500
+    outcome_arrival_rate: 0.7
+    min_labeled: 100
+    resamples: 300

@@ -33,3 +33,5 @@ config/*.env
 *.tfvars.json
 crash.log
 crash.*.log
+
+data/feedback/*.csv
