@@ -1,5 +1,7 @@
 # Project Status: Online Purchase Intention Prediction (MLOps Pipeline)
 
+> Status snapshot written during development. The current state is described in `README.md` and `docs/EVIDENCE.md`.
+
 **Last updated:** 2026-10-15
 
 ## 1. Summary
@@ -20,7 +22,7 @@
 | DVC pipeline (`prepare → split → train → evaluate`) | Done, `dvc repro` validated end to end |
 | MLflow experiment tracking | Done |
 | MLflow Model Registry (`champion` alias) | Done |
-| Makefile targets for train, evaluate, register, MLflow UI | Done |
+| Makefile targets for train, evaluate, MLflow UI | Done |
 | Random Forest (second model, trained together with Logistic Regression) | Planned |
 | Cross-validation and decision-threshold tuning | Planned, deferred |
 | EDA notebook | Remaining |
@@ -148,27 +150,28 @@ Actual Purchase         72       310
 
 | Script | What it does with MLflow |
 |---|---|
-| `src/models/train.py` | Opens a run `logistic_regression`. Logs the hyperparameters, `model_type`, `n_train_rows`, `n_features`, and the fitted pipeline (`mlflow.sklearn.log_model`). Still saves the `.joblib` file so the DVC stage keeps working |
-| `src/models/evaluate.py` | Finds the **latest run** of the experiment and logs into it: accuracy, precision, recall, `f1_score`, `roc_auc`, confusion matrix counts (`tn`, `fp`, `fn`, `tp`) and `metrics.json`. Params, model and metrics therefore end up in one run |
-| `src/models/register.py` | Selects the run with the **highest `f1_score`**, compares it with the current `champion`, and registers a new version only if it is strictly better. Then sets the `champion` alias on it |
+| `src/models/train.py` | Trains every model listed in `params.yaml` (Logistic Regression and Random Forest), each in its own run: hyperparameters, `model_type`, `n_train_rows`, `n_features` and the fitted pipeline as run artifacts. Writes the run ids to `models/run_ids.json` and saves one `.joblib` file per model |
+| `src/models/evaluate.py` | Evaluates each model on the test set and logs accuracy, precision, recall, `f1_score`, `roc_auc` and the confusion matrix counts into **its own run** (found through `models/run_ids.json`). Writes `reports/metrics_<model>.json`, `reports/comparison.json` and `reports/metrics.json` (best model) |
+| `src/models/quality_gate.py` | Checks every model against the thresholds in `params.yaml` and writes `reports/gate_decision.json`. A rejection stops the pipeline |
+| `src/models/promote.py` | Registers the model accepted by the gate as a new version of `purchase-intention-model` and compares it with the champion. It promotes only if F1 improves by at least 0.01 and recall drops by at most 0.02. Every decision is appended to `reports/decision_log.jsonl` |
+| `src/models/rollback.py` | Swaps the aliases `champion` and `previous` |
 
-**Registry state:** `purchase-intention-model`, version 1, alias `champion` (F1 = 0.6575).
+**Registry state:** `purchase-intention-model` on DagsHub. Version 1 is the `champion` (Logistic Regression, F1 = 0.6575). Version 2 is the `challenger` (Random Forest, F1 = 0.666): it was not promoted because its gain of +0.0085 is below the margin of 0.01.
 
-How the API will load it:
+How the API loads it:
 
 ```python
 mlflow.sklearn.load_model("models:/purchase-intention-model@champion")
 ```
 
-When a better model is registered, the alias moves and the API code does not change. Aliases replace the deprecated Staging/Production stages.
+When a better model is promoted, the alias moves and the API code does not change. Aliases replace the deprecated Staging/Production stages.
 
 ### Things to know
 
-- `evaluate.py` attaches to the latest run, so always run `train` before `evaluate` (`dvc repro` does this). Do not run another experiment script in between.
-- `register.py` is not a DVC stage. It is run manually (`make register`) once a model is worth promoting.
-- The champion is chosen on **test-set F1**, so the test set influences model selection and its score is slightly optimistic. Once cross-validation exists, select on `cv_f1_mean` and keep the test set for the final check.
-- MLflow 3 stores models as their own entities (`m-...`), so `register.py` prints a harmless warning about a missing `model` artifact path on the run. The registered version points to the right pipeline.
-- MLflow warns that `artifact_path` is deprecated. Optional fix: `mlflow.sklearn.log_model(pipeline, name="model")`.
+- The API loads the champion **once, at startup**. After a promotion or a rollback, restart or redeploy the service.
+- Promotion is not a DVC stage on purpose: it changes the registry, so it is run manually (`make promote`) after the quality gate has accepted a model.
+- The best model is selected on **test-set F1**, so the test set influences model selection and its score is slightly optimistic. Cross-validation on the training set would be the cleaner protocol. This is a known limit.
+- Models are logged as run artifacts under `model/` (compatible with the hosted DagsHub server) and registered from `runs:/<run_id>/model`.
 
 ## 8. Reproducible pipeline with DVC
 
@@ -202,9 +205,9 @@ python3 -m venv .venv && source .venv/bin/activate
 uv pip install -r requirements.txt
 
 # put the raw CSV at data/raw/online_shoppers.csv
-dvc repro            # prepare → split → train → evaluate
-make test            # expect: 8 passed
-make register        # register the best run as champion
+dvc repro            # validate → prepare → split → train → evaluate → quality gate
+make test            # expect: 57 passed
+make promote        # register the gate's choice and compare it with the champion
 make mlflow-ui       # open http://127.0.0.1:5000
 ```
 
@@ -213,7 +216,8 @@ make mlflow-ui       # open http://127.0.0.1:5000
 | `install` | `uv pip install -r requirements.txt` |
 | `test` | `uv run pytest -q` |
 | `prepare`, `split`, `train`, `evaluate` | `uv run python -m src.<module>` |
-| `register` | `uv run python -m src.models.register` |
+| `promote` | `uv run python -m src.models.promote` |
+| `rollback` | `uv run python -m src.models.rollback` |
 | `mlflow-ui` | `uv run mlflow ui --backend-store-uri sqlite:///mlflow.db` |
 | `dvc-repro`, `dvc-status`, `dvc-push`, `dvc-pull` | the matching `dvc` command |
 | `clean` | removes `__pycache__` folders |
