@@ -41,7 +41,7 @@ All commands are run from the project root with the virtual environment active (
 | API contract | `src/api/main.py` (Pydantic schema, OpenAPI at `/docs`) | `uvicorn src.api.main:app` then open `/docs` | done |
 | API tests | `tests/test_api.py` (11 tests with a stub model: contract, 422 validation, 500 without leaking details) | `pytest -q tests/test_api.py` | done |
 | Model versioning | MLflow Model Registry `purchase-intention-model`, alias `champion` | see section 6 | done |
-| Packaging | `Dockerfile`, image on GHCR | `docker build`, then run and call `/health` | verify |
+| Packaging | `Dockerfile`, image on GHCR | `docker build`, then run and call `/health` | done |
 | CI and image publishing | `.github/workflows/ci.yaml` (tests on every push and pull request), `.github/workflows/publish-ghcr.yaml` (builds the image and publishes it to GHCR after CI succeeds, tag `sha-<commit>`) | GitHub Actions tab, last runs green | done |
 | Infrastructure as code | `infrastructure/terraform/` | `terraform plan` | done |
 | Release strategy | `docs/RELEASE_STRATEGY.md` (release flow, post-release checks, model rollback and service rollback) | open the file | done |
