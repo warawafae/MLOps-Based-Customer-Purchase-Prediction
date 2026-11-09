@@ -9,17 +9,17 @@ All commands are run from the project root with the virtual environment active (
 
 | Requirement | Proof | Command | Status |
 |---|---|---|---|
-| README with tree and install steps | `README.md` | open the file | todo |
+| README with tree and install steps | `README.md` | open the file | done |
 | One command to run the pipeline | `dvc.yaml`, `dvc.lock` | `dvc repro` | done |
-| Pinned dependencies | `requirements.txt` | `pip install -r requirements.txt` | verify |
-| Automated tests | `tests/` | `pytest -q` | done (46 passed) |
+| Pinned dependencies | `requirements.txt` | `pip install -r requirements.txt` | done |
+| Automated tests | `tests/` | `pytest -q` | done (57 passed) |
 
 ## 2. Data and experiment chain
 
 | Requirement | Proof | Command | Status |
 |---|---|---|---|
 | Data source and fingerprint | `data/raw/online_shoppers.csv.dvc` (md5 hash) | `dvc status` | done |
-| Data dictionary | `docs/DATA_DICTIONARY.md` | open the file | todo |
+| Data dictionary | `docs/DATA_DICTIONARY.md` (meaning, type, validation rule and treatment of each column) | open the file | done |
 | Parameters in one place | `params.yaml` | open the file | done |
 | Metrics and artifacts per run | `reports/metrics_*.json`, `reports/comparison.json`, runs in MLflow (DagsHub) | `dvc metrics show` | done |
 | Pipeline lineage | `dvc.yaml` stages: validate, prepare, split, train, evaluate, quality_gate | `dvc dag` | done |
@@ -39,11 +39,11 @@ All commands are run from the project root with the virtual environment active (
 | Requirement | Proof | Command | Status |
 |---|---|---|---|
 | API contract | `src/api/main.py` (Pydantic schema, OpenAPI at `/docs`) | `uvicorn src.api.main:app` then open `/docs` | done |
-| API tests | to locate in `tests/` | `pytest -q` | verify |
+| API tests | `tests/test_api.py` (11 tests with a stub model: contract, 422 validation, 500 without leaking details) | `pytest -q tests/test_api.py` | done |
 | Model versioning | MLflow Model Registry `purchase-intention-model`, alias `champion` | see section 6 | done |
 | Packaging | `Dockerfile`, image on GHCR | `docker build`, then run and call `/health` | verify |
-| CI | `.github/workflows/` | GitHub Actions tab, last run green | verify |
-| Infrastructure as code | `infrastructure/terraform/` | `terraform plan` | verify |
+| CI and image publishing | `.github/workflows/ci.yaml` (tests on every push and pull request), `.github/workflows/publish-ghcr.yaml` (builds the image and publishes it to GHCR after CI succeeds, tag `sha-<commit>`) | GitHub Actions tab, last runs green | done |
+| Infrastructure as code | `infrastructure/terraform/` | `terraform plan` | done |
 | Release strategy | to write in the README or the report: gate, then promote, then redeploy the service (the API loads the model at startup) | n/a | todo |
 
 ## 5. Observability
@@ -54,7 +54,7 @@ All commands are run from the project root with the virtual environment active (
 | Input drift, degraded scenario | `reports/monitoring/drift_degraded.json` (status CRITICAL) | `python -m src.monitoring.drift --scenario degraded` | done |
 | Service metrics (errors, latency) | `reports/monitoring/probe_*.json` | `python -m src.monitoring.probe --scenario stable` (API running) | done |
 | Model metric (predicted-buyer rate vs baseline) | `reports/monitoring/probe_degraded.json`, `baseline.json` | `python -m src.monitoring.probe --scenario degraded` | done |
-| Failure scenarios | `probe_broken_client.json`, outage run `probe_stable_api_down.json` | stop the API, then `python -m src.monitoring.probe --scenario stable --label _api_down` | verify |
+| Failure scenarios | `probe_broken_client.json`, outage run `probe_stable_api_down.json` | stop the API, then `python -m src.monitoring.probe --scenario stable --label _api_down` | done |
 | Alert thresholds and decisions | `params.yaml` (section `monitoring`), `ACTIONS` in `src/monitoring/probe.py` and `drift.py` | open the files | done |
 
 ## 6. Lifecycle, feedback, reversibility
@@ -78,3 +78,6 @@ All commands are run from the project root with the virtual environment active (
 - **Model rollback needs a service restart**: the API loads the champion once, at startup.
 - **Deployment to AWS ECS is manual**; the Terraform state is local to one machine.
 - **Not implemented:** automatic retraining, alert delivery (email or chat), real production traffic.
+- **Group of two**, while the brief expects three. The split of the work is visible in the commit history and in the report.
+- **CI runs the tests, not the data pipeline**, because the pipeline needs the credentials of the DVC remote.
+- **Model selection uses the test set**, so its score is slightly optimistic. Cross-validation on the training set would be the cleaner protocol.
