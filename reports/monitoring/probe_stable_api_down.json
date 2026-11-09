@@ -3,19 +3,21 @@
     "url": "http://localhost:8000",
     "summary": {
         "requests": 200,
-        "error_rate": 0.0,
+        "error_rate": 1.0,
         "status_codes": {
-            "200": 200
+            "no_response": 200
         },
-        "latency_ms_p50": 17.023110998707125,
-        "latency_ms_p95": 22.055090899812054,
-        "predicted_buyer_rate": 0.205,
-        "mean_purchase_probability": 0.29578301744259405
+        "latency_ms_p50": null,
+        "latency_ms_p95": null,
+        "predicted_buyer_rate": null,
+        "mean_purchase_probability": null
     },
     "baseline_buyer_rate": 0.205,
-    "buyer_rate_relative_change": 0.0,
-    "service_level": "OK",
+    "buyer_rate_relative_change": null,
+    "service_level": "CRITICAL",
     "model_level": "OK",
-    "status": "OK",
-    "actions": []
+    "status": "CRITICAL",
+    "actions": [
+        "Act now: check the API logs and /health. If a new version was deployed, redeploy the previous image tag."
+    ]
 }
