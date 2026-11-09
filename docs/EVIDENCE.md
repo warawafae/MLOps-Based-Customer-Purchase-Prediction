@@ -44,7 +44,7 @@ All commands are run from the project root with the virtual environment active (
 | Packaging | `Dockerfile`, image on GHCR | `docker build`, then run and call `/health` | verify |
 | CI and image publishing | `.github/workflows/ci.yaml` (tests on every push and pull request), `.github/workflows/publish-ghcr.yaml` (builds the image and publishes it to GHCR after CI succeeds, tag `sha-<commit>`) | GitHub Actions tab, last runs green | done |
 | Infrastructure as code | `infrastructure/terraform/` | `terraform plan` | done |
-| Release strategy | to write in the README or the report: gate, then promote, then redeploy the service (the API loads the model at startup) | n/a | todo |
+| Release strategy | `docs/RELEASE_STRATEGY.md` (release flow, post-release checks, model rollback and service rollback) | open the file | done |
 
 ## 5. Observability
 

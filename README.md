@@ -117,6 +117,10 @@ p95 latency 500 ms / 1500 ms; predicted-buyer rate change 25% / 50% against the 
 has an action in the report. The feedback check acts only when the 95% interval of a metric is below the gate.
 Reports are in `reports/monitoring/`.
 
+## Release strategy
+
+How a model or a new version of the service reaches production, and how each is rolled back: see `docs/RELEASE_STRATEGY.md`.
+
 ## Evidence and limits
 
 `docs/EVIDENCE.md` links each requirement to a file and a command. Simulated or limited: the monitoring traffic
