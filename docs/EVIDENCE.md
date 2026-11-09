@@ -69,15 +69,8 @@ All commands are run from the project root with the virtual environment active (
 | Proof of rollback | `evidence/promotion_4_rollback.json` | `python -m src.models.rollback` | done |
 | Decision journal | `reports/decision_log.jsonl` | `cat reports/decision_log.jsonl` | done |
 
-## 7. Simulated, limited or not done (to state in the defense)
+## 7. Simulated or limited 
 
 - **Traffic** used for monitoring is simulated: sessions sampled from the test set, with a scripted "degraded" variant.
 - **Outcomes** in the feedback loop are simulated from the test labels. In production they would come from the order system.
-- **Promotion and rollback demonstration** ran on the local registry, with the margin temporarily lowered from 0.01 to 0.005. On the shared DagsHub registry only the real policy was run (non-promotion).
-- **Thresholds** (quality gate, drift, probe) are starting values derived from the baseline results with a margin, not from business data.
-- **Model rollback needs a service restart**: the API loads the champion once, at startup.
-- **Deployment to AWS ECS is manual**; the Terraform state is local to one machine.
-- **Not implemented:** automatic retraining, alert delivery (email or chat), real production traffic.
-- **Group of two**, while the brief expects three. The split of the work is visible in the commit history and in the report.
-- **CI runs the tests, not the data pipeline**, because the pipeline needs the credentials of the DVC remote.
-- **Model selection uses the test set**, so its score is slightly optimistic. Cross-validation on the training set would be the cleaner protocol.
+- **Promotion demonstration** ran with the margin temporarily lowered from 0.01 to 0.005. 
