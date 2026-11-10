@@ -67,4 +67,3 @@ The person who runs the promotion tells the person who owns the deployment, who 
 
 - Promotion, deployment and rollback are manual by design. There is no canary or shadow deployment, and no automatic retraining.
 - Traffic and outcomes used to test the monitoring are simulated.
-- The Terraform state is local to one machine.
