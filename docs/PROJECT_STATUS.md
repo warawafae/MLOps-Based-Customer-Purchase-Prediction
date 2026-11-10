@@ -1,270 +1,233 @@
 # Project Status: Online Purchase Intention Prediction (MLOps Pipeline)
 
-> Status snapshot written during development. The current state is described in `README.md` and `docs/EVIDENCE.md`.
+> Status snapshot. The entry points are `README.md` (how to run), `docs/EVIDENCE.md` (requirement to proof),
+> `docs/DATA_DICTIONARY.md` and `docs/RELEASE_STRATEGY.md`.
 
-**Last updated:** 2026-10-15
+**Last updated:** 2026-11-10
 
 ## 1. Summary
 
-**Goal:** predict whether an online shopping session ends in a purchase (`Revenue`) and deliver the model through a reproducible MLOps pipeline.
+**Goal:** predict whether an online shopping session ends in a purchase (`Revenue`) and deliver the model through a reproducible, controlled MLOps lifecycle.
 
 **Repository:** https://github.com/warawafae/MLOps-Based-Customer-Purchase-Prediction
 
 **Dataset:** UCI Online Shoppers Purchasing Intention (`data/raw/online_shoppers.csv`).
 
-**Where we are:** data preparation, split, training, evaluation, DVC pipeline, MLflow tracking and the MLflow Model Registry are done. Next: FastAPI service, Docker, CI/CD. Random Forest, cross-validation and threshold tuning are planned and deferred.
+**Where we are:** the technical work is complete: two models, data and model quality gates, MLflow registry with controlled promotion and rollback, API with tests, Docker image published by CI, AWS ECS deployment, monitoring and a feedback loop. What remains is the final report, the slides and the defense script.
 
 | Component | Status |
 |---|---|
-| Cleaning, preprocessing, tests | Done |
-| Stratified train/test split | Done |
-| Logistic Regression training and evaluation | Done |
-| DVC pipeline (`prepare → split → train → evaluate`) | Done, `dvc repro` validated end to end |
-| MLflow experiment tracking | Done |
-| MLflow Model Registry (`champion` alias) | Done |
-| Makefile targets for train, evaluate, MLflow UI | Done |
-| Random Forest (second model, trained together with Logistic Regression) | Planned |
-| Cross-validation and decision-threshold tuning | Planned, deferred |
-| EDA notebook | Remaining |
-| FastAPI prediction service | Remaining (next) |
-| Docker packaging | Remaining |
-| CI/CD with GitHub Actions | Remaining |
+| Cleaning, preprocessing, split | Done |
+| Two models (Logistic Regression, Random Forest), evaluation and comparison | Done |
+| DVC pipeline (6 stages) with Google Drive remote | Done |
+| Data validation gate and model quality gate | Done, accepted and rejected cases saved in `evidence/` |
+| MLflow tracking (DagsHub) and Model Registry (`champion` / `challenger` / `previous`) | Done |
+| Promotion rule, non-promotion proof, rollback | Done |
+| FastAPI service, API tests | Done |
+| Docker image, CI, publication to GHCR | Done, workflows green |
+| Terraform and AWS ECS deployment | Done, deployment is manual |
+| Monitoring: input drift, API probe, feedback loop | Done, on simulated traffic |
+| README, evidence file, data dictionary, release strategy | Done |
+| Final report, slides, defense script | Remaining |
 
-## 2. Data
+## 2. What changed since the previous snapshot (added by Soumia)
+
+| Area | What was added | Where |
+|---|---|---|
+| Data gate | Checks the raw data against a contract (schema, types, ranges, categories, missing values, target rate). A failure stops the pipeline | `src/data/validate.py`, stage `validate`, section `validation` of `params.yaml` |
+| Second model | Random Forest trained next to Logistic Regression, one MLflow run each; both settings live in `params.yaml` (`train`) | `src/models/train.py` |
+| Evaluation of both models | Per-model metrics, comparison file, `metrics.json` now holds the best model (same format as before) | `src/models/evaluate.py`, `reports/` |
+| Model quality gate | Minimum recall, precision, F1 and AUC; decision with reasons; a rejection stops the pipeline | `src/models/quality_gate.py`, stage `quality_gate` |
+| Promotion and rollback | `promote.py` registers the model accepted by the gate and compares it with the champion (margin rule); `rollback.py` swaps `champion` and `previous`; every decision goes to the journal | `src/models/promote.py`, `rollback.py`, `reports/decision_log.jsonl` |
+| Retired script | `src/models/register.py` was removed: it moved `champion` to the best F1 with no gate and no margin. Promotion now goes only through `promote.py` | |
+| Monitoring | Input drift (PSI per feature), API probe (errors, latency, share of predicted buyers), feedback loop (real performance from outcomes) | `src/monitoring/` |
+| API | One-line fix: the model is loaded with `mlflow.sklearn.load_model`, so `/predict` now returns probabilities. 11 contract tests with a stub model | `src/api/main.py`, `tests/test_api.py` |
+| Dependencies | Pinned to the versions used for training (the API loads a pickled scikit-learn pipeline) | `requirements.txt` |
+| Makefile | Shortcuts for the lifecycle steps, and a fix for `clean` | `Makefile` |
+| Documentation | README, evidence matrix, data dictionary, release strategy | `README.md`, `docs/` |
+| Evidence | Accepted and rejected cases, promotion, non-promotion and rollback records | `evidence/`, `reports/monitoring/` |
+
+Tests: **57 passed** (cleaning 3, preprocessing 5, data validation 8, quality gate 4, promotion 5, drift 6, probe 9, feedback 6, API 11).
+
+## 3. Data
 
 | Property | Value |
 |---|---|
-| Raw dataset | 12,330 rows × 18 columns |
+| Raw dataset | 12,330 rows x 18 columns |
 | Missing values | 0 |
 | Exact duplicate rows | 125 (removed in cleaning) |
-| Clean dataset | 12,205 rows × 18 columns |
-| Target | `Revenue` (1 = purchase) |
-| Positive class | About 15.6% of sessions, so the data is imbalanced (majority class about 84.4%) |
+| Clean dataset | 12,205 rows x 18 columns |
+| Target | `Revenue` (1 = purchase), about 15.6% positive: imbalanced |
 
-## 3. Data preparation
+Column meanings, ranges and treatments: `docs/DATA_DICTIONARY.md`.
+
+## 4. Data preparation and split
 
 | Step | File | Description |
 |---|---|---|
-| Cleaning | `src/data/prepare.py` | Removes the 125 duplicates, converts `Weekend` and `Revenue` from True/False to 1/0. Learns nothing from the data, so it is safe before the split. Output: `data/processed/clean.csv` |
-| Configuration | `params.yaml` | `preprocessing` (column groups, target) and `split` (`test_size`, `random_state`) |
-| Preprocessor | `src/features/preprocessing.py` | `build_preprocessor()` returns an **unfitted** `ColumnTransformer` built from `params.yaml`. Produces 58 numeric columns on the clean data |
-| Tests | `tests/test_prepare.py`, `tests/test_preprocessing.py` | 8 tests: 3 for cleaning, 5 for the preprocessor (no NaN, column count, scaling, single-row width, unseen category) |
-
-### Preprocessing decisions
+| Cleaning | `src/data/prepare.py` | Removes duplicates, converts `Weekend` and `Revenue` to 0/1. Learns nothing from the data, so it is safe before the split |
+| Configuration | `params.yaml` | `preprocessing`, `split`, `train`, `validation`, `quality_gate`, `registry`, `promotion`, `monitoring` |
+| Preprocessor | `src/features/preprocessing.py` | `build_preprocessor()` returns an unfitted `ColumnTransformer` built from `params.yaml` (58 columns on the clean data) |
+| Split | `src/data/split.py` | Stratified 80/20, `random_state: 42`: 9,764 train rows and 2,441 test rows, 15.6% positives in both |
 
 | Feature group | Transformation | Reason |
 |---|---|---|
-| `Administrative_Duration`, `Informational_Duration`, `ProductRelated`, `ProductRelated_Duration`, `PageValues` | `log1p` then `StandardScaler` | Strong skew (4.3 to 7.5) and many zeros (`PageValues` is 0 in about 78% of sessions); `log1p` handles zeros and helps Logistic Regression |
-| `Administrative`, `Informational`, `BounceRates`, `ExitRates`, `SpecialDay` | `StandardScaler` | Comparable scales |
-| `Month`, `VisitorType`, `OperatingSystems`, `Browser`, `Region`, `TrafficType` | One-hot encoding | The integer columns are category labels, not quantities (browser 4 is not "twice" browser 2) |
-| `Weekend` | Passthrough | Already 0/1 |
+| `Administrative_Duration`, `Informational_Duration`, `ProductRelated`, `ProductRelated_Duration`, `PageValues` | `log1p`, then scaling | Strong skew and many zeros |
+| `Administrative`, `Informational`, `BounceRates`, `ExitRates`, `SpecialDay` | scaling | Comparable scales |
+| `Month`, `VisitorType`, `OperatingSystems`, `Browser`, `Region`, `TrafficType` | one-hot encoding | The integer columns are category labels. Rare categories (under 1%) are grouped, unseen values do not crash |
+| `Weekend` | passthrough | Already 0/1 |
 
-- **All rows are kept**, including extreme sessions: minimums are 0, no impossible values, and long sessions are real engaged visitors.
-- **Rare categories** (frequency under 1%) are grouped into one "infrequent" column, and **unseen values do not crash** (`handle_unknown="infrequent_if_exist"`). This matters for the API: January and April never appear in this dataset.
-- **Encoding and scaling live inside the preprocessor**, not in `clean.csv`, so training and the API apply exactly the same transformation.
+**Leakage rule:** anything that learns from the data is fitted on the training set only, inside the pipeline.
 
-### Leakage rule
+## 5. Training and evaluation
 
-Anything that learns from the data (scaling, category vocabulary, SMOTE) is fitted on the **training set only**. That is why the split comes after cleaning and before the preprocessor is fitted. The preprocessor is fitted inside the pipeline, on `X_train`.
+`train.py` trains every model listed in `params.yaml` (`train`) inside a scikit-learn `Pipeline` (preprocessor and classifier), one MLflow run per model, and saves `models/<name>_pipeline.joblib` and `models/run_ids.json`. Both models use `class_weight: balanced`.
 
-## 4. Train/test split
+| Model | Accuracy | Precision | Recall | F1 | ROC-AUC |
+|---|---:|---:|---:|---:|---:|
+| Logistic Regression | 86.77% | 55.26% | 81.15% | 65.75% | 92.58% |
+| Random Forest | 86.85% | 55.27% | 83.77% | 66.60% | 92.88% |
 
-**Implementation:** `src/data/split.py` (`train_test_split` with `stratify=y`).
+The F1 gain of Random Forest is +0.0085, below the promotion margin (0.01), so it is **not** promoted over the current champion. The best model is selected on test-set F1, so its score is slightly optimistic. Cross-validation would be the cleaner protocol (known limit).
 
-```yaml
-split:
-  test_size: 0.2
-  random_state: 42
-```
+## 6. Quality gates
 
-| Dataset | Rows | Features | Purchase rate |
-|---|---:|---:|---:|
-| Clean dataset | 12,205 | 17 + target | about 15.6% |
-| Train (`X_train`, `y_train`) | 9,764 | 17 | 15.63% |
-| Test (`X_test`, `y_test`) | 2,441 | 17 | 15.65% |
+| Gate | File | Rule | Evidence |
+|---|---|---|---|
+| Data | `src/data/validate.py` | 18 expected columns, numeric types, no negative counts or durations, rates in [0, 1], allowed months and visitor types, boolean columns, at most 1% missing, positive rate between 5% and 40%. Duplicates only warn | `evidence/data_validation_ACCEPTED.json`, `_REJECTED.json` |
+| Model | `src/models/quality_gate.py` | recall >= 0.75, precision >= 0.40, F1 >= 0.60, ROC-AUC >= 0.88 for a model to be accepted | `evidence/gate_decision_ACCEPTED.json`, `_REJECTED.json` |
 
-Outputs: `data/split/X_train.csv`, `X_test.csv`, `y_train.csv`, `y_test.csv` (managed by DVC, not committed to Git).
+A rejection exits with code 1, which stops `dvc repro`.
 
-## 5. Model training
+## 7. MLflow, registry, promotion and rollback
 
-**Implementation:** `src/models/train.py`
+**Tracking server:** DagsHub. Set `MLFLOW_TRACKING_URI`, `MLFLOW_TRACKING_USERNAME` and `MLFLOW_TRACKING_PASSWORD` in `.env` (never committed). Without them, runs go to a local `mlflow.db`. Experiment: `purchase-intention`.
 
-One model for now: **Logistic Regression**. Random Forest will be added later and both models trained in the same run, with the same preprocessor and the same split.
-
-Why Logistic Regression: binary target, fast on tabular data, gives probabilities, interpretable coefficients, works well with scaled and one-hot features.
-
-```text
-X_train / y_train
-        |
-        v
-+----------------------------------+
-| scikit-learn Pipeline            |
-| 1. "preprocessor"                |
-|    log1p + scaling, scaling,     |
-|    one-hot, binary passthrough   |
-| 2. "model": LogisticRegression   |
-|    max_iter=1000                 |
-|    class_weight="balanced"       |
-|    random_state=42               |
-+----------------------------------+
-        |
-        v
-models/logistic_regression_pipeline.joblib
-```
-
-`class_weight="balanced"` gives more weight to the minority (purchase) class. It raises recall and lowers precision.
-
-The whole fitted pipeline is saved as one artifact, so predictions use the same transformations as training, and the artifact can be reused directly by the API.
-
-## 6. Model evaluation
-
-**Implementation:** `src/models/evaluate.py`. It loads the saved pipeline, predicts on the held-out test set, writes `reports/metrics.json` and logs the same metrics to MLflow.
-
-| Metric | Result |
-|---|---:|
-| Accuracy | 86.77% |
-| Precision | 55.26% |
-| Recall | 81.15% |
-| F1-score | 65.75% |
-| ROC-AUC | 92.58% |
-
-```text
-                 Predicted
-               No Purchase  Purchase
-Actual No Purchase    1808       251
-Actual Purchase         72       310
-```
-
-| Term | Value |
-|---|---:|
-| True negatives | 1,808 |
-| False positives | 251 |
-| False negatives | 72 |
-| True positives | 310 |
-
-**Interpretation:** the model detects 81% of actual purchases (useful when finding interested customers is the priority), but 45% of predicted purchases are false positives. Accuracy alone is not enough because predicting "no purchase" for everyone already gives about 84%. F1 is the main comparison metric.
-
-## 7. MLflow tracking and Model Registry
-
-**Backend:** local SQLite (`mlflow.db`), artifacts in `mlruns/`. Both are excluded from Git via `.gitignore`. Experiment name: `purchase-intention`.
-
-| Script | What it does with MLflow |
+| Script | Role |
 |---|---|
-| `src/models/train.py` | Trains every model listed in `params.yaml` (Logistic Regression and Random Forest), each in its own run: hyperparameters, `model_type`, `n_train_rows`, `n_features` and the fitted pipeline as run artifacts. Writes the run ids to `models/run_ids.json` and saves one `.joblib` file per model |
-| `src/models/evaluate.py` | Evaluates each model on the test set and logs accuracy, precision, recall, `f1_score`, `roc_auc` and the confusion matrix counts into **its own run** (found through `models/run_ids.json`). Writes `reports/metrics_<model>.json`, `reports/comparison.json` and `reports/metrics.json` (best model) |
-| `src/models/quality_gate.py` | Checks every model against the thresholds in `params.yaml` and writes `reports/gate_decision.json`. A rejection stops the pipeline |
-| `src/models/promote.py` | Registers the model accepted by the gate as a new version of `purchase-intention-model` and compares it with the champion. It promotes only if F1 improves by at least 0.01 and recall drops by at most 0.02. Every decision is appended to `reports/decision_log.jsonl` |
-| `src/models/rollback.py` | Swaps the aliases `champion` and `previous` |
+| `train.py` | One run per model, run ids written to `models/run_ids.json` |
+| `evaluate.py` | Logs the metrics of each model into its own run, writes the reports |
+| `quality_gate.py` | Writes `reports/gate_decision.json` |
+| `promote.py` | Registers the accepted model and decides about `champion` |
+| `rollback.py` | Swaps `champion` and `previous` |
 
-**Registry state:** `purchase-intention-model` on DagsHub. Version 1 is the `champion` (Logistic Regression, F1 = 0.6575). Version 2 is the `challenger` (Random Forest, F1 = 0.666): it was not promoted because its gain of +0.0085 is below the margin of 0.01.
+**Aliases** on `purchase-intention-model`: `champion` (in production), `challenger` (registered but not promoted), `previous` (target of a rollback).
 
-How the API loads it:
+**Promotion rule** (`params.yaml`, `promotion`): F1 at least 0.01 higher than the champion and recall dropping by at most 0.02. Every decision is appended to `reports/decision_log.jsonl`.
 
-```python
-mlflow.sklearn.load_model("models:/purchase-intention-model@champion")
-```
+**Registry state:** version 1 is the `champion` (Logistic Regression), version 2 is the `challenger` (Random Forest, not promoted).
 
-When a better model is promoted, the alias moves and the API code does not change. Aliases replace the deprecated Staging/Production stages.
-
-### Things to know
-
-- The API loads the champion **once, at startup**. After a promotion or a rollback, restart or redeploy the service.
-- Promotion is not a DVC stage on purpose: it changes the registry, so it is run manually (`make promote`) after the quality gate has accepted a model.
-- The best model is selected on **test-set F1**, so the test set influences model selection and its score is slightly optimistic. Cross-validation on the training set would be the cleaner protocol. This is a known limit.
-- Models are logged as run artifacts under `model/` (compatible with the hosted DagsHub server) and registered from `runs:/<run_id>/model`.
+**Important:** the API loads the champion **once, at startup**. After a promotion or a rollback, restart or redeploy the service. Details: `docs/RELEASE_STRATEGY.md`.
 
 ## 8. Reproducible pipeline with DVC
 
 ```text
-prepare → split → train → evaluate
+validate -> prepare -> split -> train -> evaluate -> quality_gate
 ```
 
-| Stage | Main dependencies | Output |
-|---|---|---|
-| `prepare` | Raw CSV, `src/data/prepare.py` | `data/processed/clean.csv` |
-| `split` | Clean CSV, `src/data/split.py`, `split.*` params | Four train/test CSV files |
-| `train` | Train data, `train.py`, `preprocessing.py`, `params.yaml` | `models/logistic_regression_pipeline.joblib` |
-| `evaluate` | Trained pipeline, test data, `evaluate.py` | `reports/metrics.json` |
+| Stage | Main outputs |
+|---|---|
+| `validate` | `reports/data_validation.json` (committed to Git) |
+| `prepare` | `data/processed/clean.csv` |
+| `split` | `data/split/X_train.csv`, `X_test.csv`, `y_train.csv`, `y_test.csv` |
+| `train` | `models/logistic_regression_pipeline.joblib`, `models/random_forest_pipeline.joblib`, `models/run_ids.json` |
+| `evaluate` | `reports/comparison.json`, `reports/metrics.json` (best model), `reports/metrics_<model>.json` |
+| `quality_gate` | `reports/gate_decision.json` (committed to Git) |
 
-Validation: `dvc repro` runs end to end and reports "Data and pipelines are up to date" when nothing changed.
+- **Git:** code, config, tests, docs, `dvc.yaml`, `dvc.lock`, `.dvc` files, and the small evidence reports.
+- **DVC:** the dataset and the pipeline outputs. **Remote:** a shared Google Drive folder. Each person keeps the OAuth client id and secret in `.dvc/config.local` (never committed). The saved Drive login can expire: delete the matching folder in `~/.cache/pydrive2fs/` and log in again.
+- **Neither:** `mlruns/`, `mlflow.db`, `.env`.
 
-**Git vs DVC:**
+## 9. Serving, CI/CD and deployment
 
-- **Git:** code, config, tests, docs, `dvc.yaml`, `dvc.lock`, `.dvc` files.
-- **DVC:** the dataset and pipeline outputs.
-- **Neither:** `mlruns/` and `mlflow.db` (ignored by Git).
+| Part | Description |
+|---|---|
+| API | `src/api/main.py`: `GET /health`, `GET /model-info`, `POST /predict` (class and probability). Strict input schema, invalid input returns `422`. Loads `models:/purchase-intention-model@champion` |
+| API tests | `tests/test_api.py`: 11 tests with a stub model (no MLflow server needed) |
+| Docker | `Dockerfile` (Python 3.12), `compose.yaml` |
+| CI | `.github/workflows/ci.yaml`: tests on every push and pull request |
+| Image publication | `.github/workflows/publish-ghcr.yaml`: builds and publishes `ghcr.io/warawafae/purchase-intention-api` after CI succeeds, tags `latest` and `sha-<commit>` |
+| Infrastructure | `infrastructure/terraform/`: VPC, security group limited to one IP, ECS cluster and service (Fargate, eu-north-1), CloudWatch logs |
+| Deployment | Manual on purpose: the image tag is chosen by a person (Terraform variable `container_image`) |
 
-The configured DVC remote is a local folder on one machine (`.dvc/config.local`), so `dvc push` and `dvc pull` do not work for the team yet. The raw CSV is shared as a file.
+CI runs the tests but not the data pipeline, which needs the DVC remote credentials.
 
-## 9. How to run
+## 10. Monitoring and feedback (separate from the API)
+
+| Check | Command | What it measures | Alerts |
+|---|---|---|---|
+| Input drift | `python -m src.monitoring.drift --scenario stable\|degraded` | PSI per feature against the training data | warning at 0.10, critical at 0.25, two critical features make the batch critical |
+| API probe | `python -m src.monitoring.probe --scenario stable\|degraded\|broken_client` | error rate, latency, share of predicted buyers against a saved baseline | errors 1% / 5%, p95 latency 500 / 1500 ms, buyer rate change 25% / 50% |
+| Feedback loop | `python -m src.monitoring.feedback collect\|evaluate --scenario ...` | real recall, precision, F1 and AUC from the outcomes known so far, with a 95% interval | acts only when the whole interval is below the quality gate |
+
+Each alert has an action in its report (`reports/monitoring/`). After a change of champion, save the probe baseline again: `python -m src.monitoring.probe --scenario stable --save-baseline`. The traffic and the outcomes are **simulated** from the test set.
+
+## 11. How to run
 
 ```bash
 git clone https://github.com/warawafae/MLOps-Based-Customer-Purchase-Prediction
 cd MLOps-Based-Customer-Purchase-Prediction
 python3 -m venv .venv && source .venv/bin/activate
 uv pip install -r requirements.txt
+cp .env.example .env            # fill in the MLflow (DagsHub) values
 
-# put the raw CSV at data/raw/online_shoppers.csv
-dvc repro            # validate → prepare → split → train → evaluate → quality gate
-make test            # expect: 57 passed
-make promote        # register the gate's choice and compare it with the champion
-make mlflow-ui       # open http://127.0.0.1:5000
+dvc pull                        # or put the raw CSV at data/raw/online_shoppers.csv
+dvc repro                       # validate, prepare, split, train, evaluate, quality gate
+make test                       # expect: 57 passed
+make promote                    # register the gate's choice and compare it with the champion
+make api                        # serve the champion on http://127.0.0.1:8000 (docs at /docs)
 ```
 
 | Make target | Command |
 |---|---|
-| `install` | `uv pip install -r requirements.txt` |
-| `test` | `uv run pytest -q` |
+| `install`, `test`, `api`, `api-dev` | install, `pytest -q`, `uvicorn` |
 | `prepare`, `split`, `train`, `evaluate` | `uv run python -m src.<module>` |
-| `promote` | `uv run python -m src.models.promote` |
-| `rollback` | `uv run python -m src.models.rollback` |
+| `pipeline` | `uv run dvc repro` |
+| `validate`, `gate` | data validation, model quality gate |
+| `promote`, `rollback` | promotion and rollback |
+| `drift`, `probe`, `feedback` | monitoring checks (probe and feedback need the API running) |
 | `mlflow-ui` | `uv run mlflow ui --backend-store-uri sqlite:///mlflow.db` |
 | `dvc-repro`, `dvc-status`, `dvc-push`, `dvc-pull` | the matching `dvc` command |
 | `clean` | removes `__pycache__` folders |
 
-## 10. Project structure
+## 12. Project structure
 
 ```text
 MLOps-Based-Customer-Purchase-Prediction/
-├── data/
-│   ├── raw/online_shoppers.csv(.dvc)
-│   ├── processed/clean.csv
-│   └── split/{X_train,X_test,y_train,y_test}.csv
-├── docs/PROJECT_STATUS.md
-├── models/logistic_regression_pipeline.joblib
-├── reports/metrics.json
+├── .github/workflows/        ci.yaml, publish-ghcr.yaml
+├── data/                     raw, processed, split (DVC-managed)
+├── docs/                     PROJECT_STATUS.md, EVIDENCE.md, DATA_DICTIONARY.md, RELEASE_STRATEGY.md
+├── evidence/                 accepted and rejected cases, promotion and rollback records
+├── infrastructure/terraform/ AWS ECS deployment
+├── models/                   trained pipelines (DVC-managed)
+├── reports/                  metrics, gate decisions, decision_log.jsonl, monitoring/
 ├── src/
-│   ├── data/{prepare.py, split.py}
+│   ├── api/main.py
+│   ├── data/                 validate.py, prepare.py, split.py
 │   ├── features/preprocessing.py
-│   └── models/{train.py, evaluate.py, register.py}
-├── tests/{test_prepare.py, test_preprocessing.py}
-├── params.yaml
-├── dvc.yaml
-├── dvc.lock
-├── Makefile
-├── requirements.txt
-└── README.md
+│   ├── models/               train.py, evaluate.py, quality_gate.py, promote.py, rollback.py
+│   └── monitoring/           drift.py, probe.py, feedback.py, scenarios.py
+├── tests/                    57 tests
+├── Dockerfile, compose.yaml, Makefile
+├── params.yaml, dvc.yaml, dvc.lock
+└── requirements.txt, README.md
 ```
 
-Not tracked by Git: `mlruns/`, `mlflow.db`, DVC-managed data and outputs.
+## 13. Remaining work and decisions
 
-## 11. Remaining work
+**To produce**
 
-**Next**
+1. Final report, built around `docs/EVIDENCE.md`.
+2. Slides and the defense script: 15 minutes (business need first, then the lifecycle, a nominal demo and one controlled failure), then 10 minutes of questions. Each person presents an identifiable part.
 
-1. **FastAPI prediction service:** loads `models:/purchase-intention-model@champion`, returns the predicted class and the purchase probability.
-2. **Docker packaging** of the API.
-3. **CI/CD with GitHub Actions:** run tests, lint, build the image.
+**To decide or check**
 
-**Planned, deferred**
+- The group has two members while the brief expects three: tell the teacher and say it in the report.
+- Whether AWS ECS is acceptable under "paid cloud is out of scope". Fallback: the local `docker compose` as the main demo, ECS as a screenshot.
+- Run the published image once and call `/health` and `/predict` (the last unverified row of the evidence file).
+- `data/processed/online_shoppers.csv.dvc` (12,330 x 29, already encoded) is not used by any stage. Remove it so nobody trains on it by mistake.
 
-- **Random Forest** as a second model, trained together with Logistic Regression. Needs a `models:` section in `params.yaml` and one MLflow run per model.
-- **Stratified 5-fold cross-validation** on the training set, logged to MLflow, then used to pick the champion instead of test F1.
-- **Decision-threshold tuning:** choose the threshold on out-of-fold training predictions, then check once on the test set. This targets the precision (55%) versus recall (81%) trade-off.
+**Known limits and ideas**
 
-**Housekeeping**
-
-- EDA notebook in `notebooks/` (required by the course brief; it also justifies the preprocessing choices).
-- `data/processed/online_shoppers.csv.dvc` (12,330 × 29, already encoded) is not used by any DVC stage. Verify that no code reads it, then remove it to avoid training on leaked, pre-encoded data by mistake.
-- Decide on a shared DVC remote (Google Drive, DagsHub or S3) so `dvc pull` works for the team.
-- Add tests for the training and evaluation scripts.
+- Cross-validation and decision-threshold tuning (precision 55% against recall 81%) are not done.
+- No automatic retraining, no alert delivery, no real production traffic; Terraform state is local to one machine.
