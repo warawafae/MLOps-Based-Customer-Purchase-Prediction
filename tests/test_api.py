@@ -87,3 +87,8 @@ def test_model_failure_returns_500_without_leaking_details(monkeypatch):
         response = client.post("/predict", json=VALID_VISITOR)
     assert response.status_code == 500
     assert "exploded" not in response.text
+
+def test_frontend_is_served(client):
+    response = client.get("/app/")
+    assert response.status_code == 200
+    assert "Prédiction d'intention d'achat" in response.text

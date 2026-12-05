@@ -1,4 +1,3 @@
-
 import os
 from pathlib import Path
 from contextlib import asynccontextmanager
@@ -10,9 +9,11 @@ PROJECT_ROOT = Path(__file__).resolve().parents[2]
 load_dotenv(PROJECT_ROOT / ".env", override=True)
 
 import mlflow
-import mlflow.pyfunc
+import mlflow.sklearn
 import pandas as pd
 from fastapi import FastAPI, HTTPException
+from fastapi.responses import RedirectResponse
+from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, ConfigDict, Field
 
 MODEL_NAME = os.getenv(
@@ -21,6 +22,7 @@ MODEL_NAME = os.getenv(
 )
 MODEL_ALIAS = os.getenv("MLFLOW_MODEL_ALIAS", "champion")
 MODEL_URI = f"models:/{MODEL_NAME}@{MODEL_ALIAS}"
+FRONTEND_DIR = PROJECT_ROOT / "frontend"
 
 FEATURES = [
     "Administrative",
@@ -41,7 +43,6 @@ FEATURES = [
     "VisitorType",
     "Weekend",
 ]
-
 
 
 class VisitorFeatures(BaseModel):
@@ -94,6 +95,11 @@ app = FastAPI(
 )
 
 
+@app.get("/", include_in_schema=False)
+def root():
+    return RedirectResponse("/app/")
+
+
 @app.get("/health")
 def health():
     return {"status": "ok"}
@@ -123,7 +129,6 @@ def predict(visitor: VisitorFeatures):
             ),
         }
 
-        # Logistic regression exposes predict_proba.
         if hasattr(model, "predict_proba"):
             probabilities = model.predict_proba(row)[0]
             result["probability_no_purchase"] = float(probabilities[0])
@@ -136,3 +141,9 @@ def predict(visitor: VisitorFeatures):
             status_code=500,
             detail="Prediction failed. Check the API logs.",
         ) from exc
+
+
+# Small web interface, served by the API itself (same origin, no CORS needed).
+# Mounted last so it never shadows the API routes.
+if FRONTEND_DIR.is_dir():
+    app.mount("/app", StaticFiles(directory=FRONTEND_DIR, html=True), name="frontend")

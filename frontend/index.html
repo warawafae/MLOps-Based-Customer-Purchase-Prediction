@@ -1,0 +1,227 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Purchase Intention</title>
+<style>
+  :root { --bg:#f6f7f9; --card:#fff; --text:#1b1f24; --muted:#6b7280; --line:#e5e7eb; --accent:#2563eb; --ok:#16a34a; --ko:#dc2626; }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg:#0f1115; --card:#181b21; --text:#e8eaed; --muted:#9aa0a6; --line:#2a2f37; --accent:#60a5fa; --ok:#4ade80; --ko:#f87171; }
+  }
+  * { box-sizing: border-box; }
+  body { margin:0; font-family: system-ui, sans-serif; background:var(--bg); color:var(--text); }
+  main { max-width: 980px; margin: 0 auto; padding: 24px 16px 48px; }
+  h1 { font-size: 1.4rem; margin: 0 0 4px; }
+  .sub { color: var(--muted); margin: 0 0 20px; font-size: .9rem; }
+  .grid { display:grid; grid-template-columns: 1fr 340px; gap:16px; align-items:start; }
+  @media (max-width: 820px) { .grid { grid-template-columns: 1fr; } }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:16px; }
+  fieldset { border:0; padding:0; margin:0 0 14px; }
+  legend { font-weight:600; font-size:.85rem; color:var(--muted); text-transform:uppercase; letter-spacing:.04em; margin-bottom:8px; }
+  .fields { display:grid; grid-template-columns: repeat(auto-fill, minmax(190px,1fr)); gap:10px; }
+  label { display:flex; flex-direction:column; gap:4px; font-size:.82rem; color:var(--muted); }
+  input, select { font:inherit; color:var(--text); background:var(--bg); border:1px solid var(--line); border-radius:8px; padding:8px; }
+  input:focus, select:focus { outline:2px solid var(--accent); outline-offset:0; }
+  .check { flex-direction:row; align-items:center; gap:8px; color:var(--text); padding-top:22px; }
+  .check input { width:auto; }
+  .row { display:flex; gap:8px; flex-wrap:wrap; }
+  button { font:inherit; border-radius:8px; padding:9px 14px; border:1px solid var(--line); background:var(--card); color:var(--text); cursor:pointer; }
+  button.primary { background:var(--accent); border-color:var(--accent); color:#fff; font-weight:600; }
+  button:disabled { opacity:.6; cursor:wait; }
+  .result { text-align:center; }
+  .verdict { font-size:1.25rem; font-weight:700; margin:6px 0; }
+  .verdict.yes { color:var(--ok); } .verdict.no { color:var(--ko); }
+  .bar { height:12px; background:var(--line); border-radius:999px; overflow:hidden; margin:10px 0 6px; }
+  .bar > span { display:block; height:100%; width:0; background:var(--accent); transition: width .4s; }
+  .muted { color:var(--muted); font-size:.85rem; }
+  .err { color:var(--ko); font-size:.9rem; text-align:left; white-space:pre-wrap; }
+  .pill { display:inline-block; padding:2px 10px; border-radius:999px; font-size:.78rem; border:1px solid var(--line); color:var(--muted); }
+  .pill.up { color:var(--ok); border-color:var(--ok); } .pill.down { color:var(--ko); border-color:var(--ko); }
+  footer { margin-top:16px; display:flex; gap:8px; flex-wrap:wrap; align-items:center; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Prédiction d'intention d'achat</h1>
+  <p class="sub">Décris une session de navigation : le modèle <em>champion</em> estime si elle se terminera par un achat.</p>
+
+  <div class="grid">
+    <form id="form" class="card" autocomplete="off">
+      <div class="row" style="margin-bottom:14px">
+        <button type="button" data-preset="curieux">Visiteur curieux</button>
+        <button type="button" data-preset="acheteur">Acheteur probable</button>
+        <button type="button" data-preset="rebond">Rebond rapide</button>
+      </div>
+
+      <fieldset>
+        <legend>Pages et durées</legend>
+        <div class="fields">
+          <label>Administrative (pages)<input type="number" name="Administrative" min="0" step="1" required></label>
+          <label>Administrative_Duration (s)<input type="number" name="Administrative_Duration" min="0" step="any" required></label>
+          <label>Informational (pages)<input type="number" name="Informational" min="0" step="1" required></label>
+          <label>Informational_Duration (s)<input type="number" name="Informational_Duration" min="0" step="any" required></label>
+          <label>ProductRelated (pages)<input type="number" name="ProductRelated" min="0" step="1" required></label>
+          <label>ProductRelated_Duration (s)<input type="number" name="ProductRelated_Duration" min="0" step="any" required></label>
+        </div>
+      </fieldset>
+
+      <fieldset>
+        <legend>Indicateurs de session</legend>
+        <div class="fields">
+          <label>BounceRates (0 à 1)<input type="number" name="BounceRates" min="0" max="1" step="any" required></label>
+          <label>ExitRates (0 à 1)<input type="number" name="ExitRates" min="0" max="1" step="any" required></label>
+          <label>PageValues<input type="number" name="PageValues" min="0" step="any" required></label>
+          <label>SpecialDay (0 à 1)<input type="number" name="SpecialDay" min="0" max="1" step="any" required></label>
+        </div>
+      </fieldset>
+
+      <fieldset>
+        <legend>Calendrier et visiteur</legend>
+        <div class="fields">
+          <label>Month
+            <select name="Month">
+              <option>Jan</option><option>Feb</option><option>Mar</option><option>Apr</option>
+              <option>May</option><option>June</option><option>Jul</option><option>Aug</option>
+              <option>Sep</option><option>Oct</option><option>Nov</option><option>Dec</option>
+            </select>
+          </label>
+          <label>VisitorType
+            <select name="VisitorType">
+              <option>Returning_Visitor</option><option>New_Visitor</option><option>Other</option>
+            </select>
+          </label>
+          <label class="check"><input type="checkbox" name="Weekend"> Weekend</label>
+        </div>
+      </fieldset>
+
+      <fieldset>
+        <legend>Contexte technique (codes anonymisés)</legend>
+        <div class="fields">
+          <label>OperatingSystems<input type="number" name="OperatingSystems" min="1" step="1" required></label>
+          <label>Browser<input type="number" name="Browser" min="1" step="1" required></label>
+          <label>Region<input type="number" name="Region" min="1" step="1" required></label>
+          <label>TrafficType<input type="number" name="TrafficType" min="1" step="1" required></label>
+        </div>
+      </fieldset>
+
+      <button class="primary" id="submit" type="submit">Prédire</button>
+    </form>
+
+    <aside class="card result" id="result" aria-live="polite">
+      <div class="muted">Résultat</div>
+      <div class="verdict" id="verdict">—</div>
+      <div class="bar"><span id="bar"></span></div>
+      <div id="proba" class="muted">Probabilité d'achat : —</div>
+      <div id="error" class="err"></div>
+    </aside>
+  </div>
+
+  <footer>
+    <span class="pill" id="health">API : …</span>
+    <span class="pill" id="model">modèle : …</span>
+    <a class="muted" href="/docs" target="_blank" rel="noopener">Documentation de l'API</a>
+  </footer>
+</main>
+
+<script>
+  // Même origine par défaut ; ?api=http://localhost:8000 pour pointer ailleurs (nécessite CORS côté API).
+  const API = new URLSearchParams(location.search).get("api") || "";
+  const INT_FIELDS = ["Administrative","Informational","ProductRelated","OperatingSystems","Browser","Region","TrafficType"];
+  const FLOAT_FIELDS = ["Administrative_Duration","Informational_Duration","ProductRelated_Duration","BounceRates","ExitRates","PageValues","SpecialDay"];
+
+  const PRESETS = {
+    curieux:  { Administrative:1, Administrative_Duration:20, Informational:0, Informational_Duration:0, ProductRelated:12, ProductRelated_Duration:300, BounceRates:0.02, ExitRates:0.05, PageValues:0, SpecialDay:0, Month:"May", VisitorType:"Returning_Visitor", Weekend:false, OperatingSystems:2, Browser:2, Region:1, TrafficType:2 },
+    acheteur: { Administrative:2, Administrative_Duration:50, Informational:0, Informational_Duration:0, ProductRelated:30, ProductRelated_Duration:900, BounceRates:0.01, ExitRates:0.03, PageValues:12.5, SpecialDay:0, Month:"Nov", VisitorType:"Returning_Visitor", Weekend:true, OperatingSystems:2, Browser:2, Region:1, TrafficType:2 },
+    rebond:   { Administrative:0, Administrative_Duration:0, Informational:0, Informational_Duration:0, ProductRelated:1, ProductRelated_Duration:0, BounceRates:0.2, ExitRates:0.2, PageValues:0, SpecialDay:0, Month:"Feb", VisitorType:"New_Visitor", Weekend:false, OperatingSystems:1, Browser:1, Region:1, TrafficType:1 }
+  };
+
+  const form = document.getElementById("form");
+  const $ = id => document.getElementById(id);
+
+  function fill(values) {
+    for (const [k, v] of Object.entries(values)) {
+      const el = form.elements[k];
+      if (!el) continue;
+      if (el.type === "checkbox") el.checked = !!v; else el.value = v;
+    }
+  }
+
+  function readPayload() {
+    const data = {};
+    for (const k of INT_FIELDS) data[k] = parseInt(form.elements[k].value, 10);
+    for (const k of FLOAT_FIELDS) data[k] = parseFloat(form.elements[k].value);
+    data.Month = form.elements.Month.value;
+    data.VisitorType = form.elements.VisitorType.value;
+    data.Weekend = form.elements.Weekend.checked;
+    return data;
+  }
+
+  function showError(msg) {
+    $("error").textContent = msg;
+    $("verdict").textContent = "—";
+    $("verdict").className = "verdict";
+    $("bar").style.width = "0";
+    $("proba").textContent = "Probabilité d'achat : —";
+  }
+
+  function explain422(body) {
+    try {
+      return body.detail.map(d => `• ${d.loc.slice(1).join(".")} : ${d.msg}`).join("\n");
+    } catch { return "Entrée refusée par l'API (422)."; }
+  }
+
+  form.addEventListener("submit", async e => {
+    e.preventDefault();
+    $("error").textContent = "";
+    const btn = $("submit");
+    btn.disabled = true; btn.textContent = "Calcul…";
+    try {
+      const res = await fetch(`${API}/predict`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(readPayload())
+      });
+      const body = await res.json().catch(() => ({}));
+      if (res.status === 422) return showError("Valeurs invalides :\n" + explain422(body));
+      if (!res.ok) return showError(`Erreur ${res.status} : ${body.detail || "le service a échoué."}`);
+
+      const buy = body.prediction === 1;
+      $("verdict").textContent = buy ? "Achat probable" : "Pas d'achat probable";
+      $("verdict").className = "verdict " + (buy ? "yes" : "no");
+      if (typeof body.probability_purchase === "number") {
+        const p = body.probability_purchase * 100;
+        $("bar").style.width = p.toFixed(1) + "%";
+        $("proba").textContent = `Probabilité d'achat : ${p.toFixed(1)} %`;
+      } else {
+        $("bar").style.width = "0";
+        $("proba").textContent = "Probabilité non fournie par l'API";
+      }
+    } catch (err) {
+      showError("API injoignable. Vérifie que le service tourne et que l'adresse est correcte.");
+    } finally {
+      btn.disabled = false; btn.textContent = "Prédire";
+    }
+  });
+
+  document.querySelectorAll("[data-preset]").forEach(b =>
+    b.addEventListener("click", () => fill(PRESETS[b.dataset.preset])));
+
+  async function loadStatus() {
+    try {
+      const h = await fetch(`${API}/health`);
+      $("health").textContent = h.ok ? "API : en ligne" : "API : erreur";
+      $("health").className = "pill " + (h.ok ? "up" : "down");
+      const m = await (await fetch(`${API}/model-info`)).json();
+      $("model").textContent = `${m.model_name} @${m.model_alias}`;
+    } catch {
+      $("health").textContent = "API : hors ligne";
+      $("health").className = "pill down";
+    }
+  }
+
+  fill(PRESETS.acheteur);
+  loadStatus();
+</script>
+</body>
+</html>
