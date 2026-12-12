@@ -11,3 +11,9 @@ reports/
 mlruns/
 mlflow.db
 .dvc/
+infrastructure/
+config/
+.env.*
+*.tfstate
+*.tfstate.*
+*.tfvars
