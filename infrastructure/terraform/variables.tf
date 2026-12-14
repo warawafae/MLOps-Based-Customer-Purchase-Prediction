@@ -13,7 +13,7 @@ variable "project_name" {
 variable "container_image" {
   description = "Private GHCR image to deploy"
   type        = string
-  default     = "ghcr.io/warawafae/purchase-intention-api:sha-2d03c8b"
+  default     = "ghcr.io/warawafae/purchase-intention-api:sha-d2ed347"
 }
 
 variable "ghcr_secret_arn" {

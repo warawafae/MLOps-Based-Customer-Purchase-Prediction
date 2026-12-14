@@ -1,37 +1,74 @@
-.venv/
-__pycache__/
+
 # Python
 .venv/
+venv/
 __pycache__/
 *.pyc
+*.pyo
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
 
 # DVC-managed datasets
 data/raw/*.csv
 data/processed/*.csv
 data/split/*.csv
+data/feedback/*.csv
 
 # Trained models
 models/*.joblib
+models/*.pkl
 
 # Generated reports
 reports/*.json
-mlruns/
-mlflow.db
-.env
 
-# Personal configuration and secrets
+# MLflow local artifacts
+mlruns/
+mlartifacts/
+mlflow.db
+mlflow.db-*
+
+# Environment variables and secrets
+.env
+.env.*
+!.env.example
+
+# Personal configuration
 config/app.env
 config/*.env
-!.env.example
 !config/app.env.example
 
+# AWS credentials
+.aws/
+*.pem
+*.key
+
 # Terraform
-**/.terraform/*
+**/.terraform/
 *.tfstate
 *.tfstate.*
 *.tfvars
 *.tfvars.json
+*.tfplan
+tfplan
+!terraform.tfvars.example
 crash.log
 crash.*.log
+override.tf
+override.tf.json
+*_override.tf
+*_override.tf.json
 
-data/feedback/*.csv
+# IDE and editors
+.idea/
+.vscode/
+
+# Operating system files
+.DS_Store
+Thumbs.db
+
+# Temporary files and logs
+*.log
+*.tmp

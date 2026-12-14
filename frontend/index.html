@@ -5,57 +5,138 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Purchase Intention</title>
 <style>
-  :root { --bg:#f6f7f9; --card:#fff; --text:#1b1f24; --muted:#6b7280; --line:#e5e7eb; --accent:#2563eb; --ok:#16a34a; --ko:#dc2626; }
-  @media (prefers-color-scheme: dark) {
-    :root { --bg:#0f1115; --card:#181b21; --text:#e8eaed; --muted:#9aa0a6; --line:#2a2f37; --accent:#60a5fa; --ok:#4ade80; --ko:#f87171; }
+  :root {
+    color-scheme: dark;
+    --bg:#142164; --card:rgba(24, 42, 63, 0.72); --solid:#0d1124; --field:#0a0e1d;
+    --text:#e8ebf7; --muted:#8a93b2; --line:rgba(255,255,255,.08);
+    --accent:#818cf8; --accent2:#a78bfa; --pink:#ec4899;
+    --ok:#34d399; --ko:#f87171;
+    --shadow:0 20px 60px -20px rgba(0,0,0,.8);
   }
-  * { box-sizing: border-box; }
-  body { margin:0; font-family: system-ui, sans-serif; background:var(--bg); color:var(--text); }
-  main { max-width: 980px; margin: 0 auto; padding: 24px 16px 48px; }
-  h1 { font-size: 1.4rem; margin: 0 0 4px; }
-  .sub { color: var(--muted); margin: 0 0 20px; font-size: .9rem; }
-  .grid { display:grid; grid-template-columns: 1fr 340px; gap:16px; align-items:start; }
-  @media (max-width: 820px) { .grid { grid-template-columns: 1fr; } }
-  .card { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:16px; }
-  fieldset { border:0; padding:0; margin:0 0 14px; }
-  legend { font-weight:600; font-size:.85rem; color:var(--muted); text-transform:uppercase; letter-spacing:.04em; margin-bottom:8px; }
-  .fields { display:grid; grid-template-columns: repeat(auto-fill, minmax(190px,1fr)); gap:10px; }
-  label { display:flex; flex-direction:column; gap:4px; font-size:.82rem; color:var(--muted); }
-  input, select { font:inherit; color:var(--text); background:var(--bg); border:1px solid var(--line); border-radius:8px; padding:8px; }
-  input:focus, select:focus { outline:2px solid var(--accent); outline-offset:0; }
-  .check { flex-direction:row; align-items:center; gap:8px; color:var(--text); padding-top:22px; }
-  .check input { width:auto; }
-  .row { display:flex; gap:8px; flex-wrap:wrap; }
-  button { font:inherit; border-radius:8px; padding:9px 14px; border:1px solid var(--line); background:var(--card); color:var(--text); cursor:pointer; }
-  button.primary { background:var(--accent); border-color:var(--accent); color:#fff; font-weight:600; }
-  button:disabled { opacity:.6; cursor:wait; }
-  .result { text-align:center; }
-  .verdict { font-size:1.25rem; font-weight:700; margin:6px 0; }
+  * { box-sizing:border-box; }
+  body {
+    margin:0; min-height:100vh; color:var(--text);
+    font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    background:
+      radial-gradient(700px 450px at 8% -8%, rgba(99,102,241,.28), transparent 70%),
+      radial-gradient(600px 450px at 100% 5%, rgba(236,72,153,.18), transparent 70%),
+      radial-gradient(700px 500px at 50% 110%, rgba(139,92,246,.16), transparent 70%),
+      var(--bg);
+    background-attachment: fixed;
+  }
+  main { max-width:none; margin:0 auto; padding:40px 4vw 56px; }
+
+  header { margin-bottom:28px; }
+  .badge {
+    display:inline-flex; align-items:center; gap:8px; padding:5px 12px; border-radius:999px;
+    font-size:.75rem; font-weight:600; letter-spacing:.04em; text-transform:uppercase;
+    color:var(--accent); background:rgba(129,140,248,.12); border:1px solid rgba(129,140,248,.25);
+  }
+  .badge i { width:7px; height:7px; border-radius:50%; background:var(--accent); display:block; box-shadow:0 0 10px var(--accent); }
+  h1 {
+    margin:14px 0 8px; font-size:clamp(1.8rem,4vw,2.7rem); line-height:1.1; letter-spacing:-.02em;
+    background:linear-gradient(90deg,#a5b4fc,var(--accent2),var(--pink));
+    -webkit-background-clip:text; background-clip:text; color:transparent;
+  }
+  .sub { margin:0; color:var(--muted); max-width:620px; line-height:1.5; }
+
+  .grid { display:grid; grid-template-columns:1fr 320px; gap:24px; align-items:start; }
+  @media (max-width:900px) { .grid { grid-template-columns:1fr; } }
+
+  .card {
+    background:var(--card); border:1px solid var(--line); border-radius:22px; padding:26px;
+    box-shadow:var(--shadow); backdrop-filter:blur(16px); -webkit-backdrop-filter:blur(16px);
+  }
+
+  .presets { display:flex; gap:8px; flex-wrap:wrap; margin-bottom:24px; padding-bottom:22px; border-bottom:1px dashed var(--line); }
+  .presets span { width:100%; font-size:.75rem; color:var(--muted); text-transform:uppercase; letter-spacing:.06em; font-weight:600; }
+  .chip {
+    font:inherit; font-size:.85rem; font-weight:500; padding:8px 18px; border-radius:999px; cursor:pointer;
+    color:var(--text); background:var(--solid); border:1px solid var(--line); transition:.2s;
+  }
+  .chip:hover { transform:translateY(-1px); border-color:var(--accent); color:var(--accent); box-shadow:0 0 20px -6px var(--accent); }
+
+  fieldset { border:0; padding:0; margin:0 0 26px; }
+  legend {
+    display:flex; align-items:center; gap:10px; width:100%; margin-bottom:14px;
+    font-weight:700; font-size:.95rem; padding:0;
+  }
+  legend b {
+    width:26px; height:26px; border-radius:8px; display:grid; place-items:center; font-size:.78rem; color:#fff;
+    background:linear-gradient(135deg,var(--accent),var(--accent2));
+    box-shadow:0 6px 16px -6px var(--accent);
+  }
+  .fields { display:grid; grid-template-columns:repeat(auto-fill,minmax(220px,1fr)); gap:16px; }
+  label { display:flex; flex-direction:column; gap:6px; font-size:.78rem; font-weight:500; color:var(--muted); }
+  input, select {
+    font:inherit; font-size:.92rem; color:var(--text); background:var(--field);
+    border:1px solid var(--line); border-radius:12px; padding:11px 13px; transition:.15s; width:100%;
+  }
+  select option { background:var(--solid); color:var(--text); }
+  input:hover, select:hover { border-color:rgba(129,140,248,.45); }
+  input:focus, select:focus {
+    outline:none; border-color:var(--accent);
+    box-shadow:0 0 0 4px rgba(129,140,248,.18);
+  }
+  .check { flex-direction:row; align-items:center; gap:10px; color:var(--text); padding-top:24px; cursor:pointer; }
+  .check input { width:18px; height:18px; accent-color:var(--accent); padding:0; }
+
+  button.primary {
+    width:100%; font:inherit; font-weight:700; font-size:1rem; color:#fff; cursor:pointer;
+    padding:15px; border:0; border-radius:14px;
+    background:linear-gradient(135deg,var(--accent),var(--accent2) 55%,var(--pink));
+    box-shadow:0 12px 30px -10px rgba(129,140,248,.7);
+    transition:.2s;
+  }
+  button.primary:hover { transform:translateY(-1px); filter:brightness(1.1); }
+  button.primary:disabled { opacity:.65; cursor:wait; transform:none; }
+
+  .result { text-align:center; position:sticky; top:20px; }
+  .result .title { font-size:.75rem; text-transform:uppercase; letter-spacing:.08em; color:var(--muted); font-weight:600; }
+  .gauge { position:relative; width:180px; height:180px; margin:18px auto 8px; }
+  .gauge svg { transform:rotate(-90deg); width:100%; height:100%; filter:drop-shadow(0 0 12px rgba(129,140,248,.35)); }
+  .gauge .track { fill:none; stroke:rgba(255,255,255,.07); stroke-width:10; }
+  .gauge .value {
+    fill:none; stroke:url(#grad); stroke-width:10; stroke-linecap:round;
+    stroke-dasharray:326.73; stroke-dashoffset:326.73; transition:stroke-dashoffset .8s cubic-bezier(.2,.8,.2,1);
+  }
+  .gauge .pct { position:absolute; inset:0; display:grid; place-items:center; font-size:2.1rem; font-weight:800; letter-spacing:-.02em; }
+  .verdict { font-size:1.15rem; font-weight:700; margin:10px 0 4px; }
   .verdict.yes { color:var(--ok); } .verdict.no { color:var(--ko); }
-  .bar { height:12px; background:var(--line); border-radius:999px; overflow:hidden; margin:10px 0 6px; }
-  .bar > span { display:block; height:100%; width:0; background:var(--accent); transition: width .4s; }
   .muted { color:var(--muted); font-size:.85rem; }
-  .err { color:var(--ko); font-size:.9rem; text-align:left; white-space:pre-wrap; }
-  .pill { display:inline-block; padding:2px 10px; border-radius:999px; font-size:.78rem; border:1px solid var(--line); color:var(--muted); }
-  .pill.up { color:var(--ok); border-color:var(--ok); } .pill.down { color:var(--ko); border-color:var(--ko); }
-  footer { margin-top:16px; display:flex; gap:8px; flex-wrap:wrap; align-items:center; }
+  .err { color:var(--ko); font-size:.85rem; text-align:left; white-space:pre-wrap; margin-top:10px; }
+
+  footer { margin-top:28px; display:flex; gap:10px; flex-wrap:wrap; align-items:center; }
+  .pill {
+    display:inline-flex; align-items:center; gap:8px; padding:6px 14px; border-radius:999px;
+    font-size:.78rem; background:var(--card); border:1px solid var(--line); color:var(--muted);
+  }
+  .pill::before { content:""; width:8px; height:8px; border-radius:50%; background:var(--muted); }
+  .pill.up { color:var(--ok); } .pill.up::before { background:var(--ok); box-shadow:0 0 0 3px rgba(52,211,153,.25); }
+  .pill.down { color:var(--ko); } .pill.down::before { background:var(--ko); }
+  footer a { color:var(--accent); font-size:.85rem; text-decoration:none; margin-left:auto; }
+  footer a:hover { text-decoration:underline; }
 </style>
 </head>
 <body>
 <main>
-  <h1>Prédiction d'intention d'achat</h1>
-  <p class="sub">Décris une session de navigation : le modèle <em>champion</em> estime si elle se terminera par un achat.</p>
+  <header>
+    <span class="badge"><i></i> Machine Learning</span>
+    <h1>Prédiction d'intention d'achat</h1>
+    <p class="sub">Décris une session de navigation : le modèle <em>champion</em> estime si elle se terminera par un achat.</p>
+  </header>
 
   <div class="grid">
     <form id="form" class="card" autocomplete="off">
-      <div class="row" style="margin-bottom:14px">
-        <button type="button" data-preset="curieux">Visiteur curieux</button>
-        <button type="button" data-preset="acheteur">Acheteur probable</button>
-        <button type="button" data-preset="rebond">Rebond rapide</button>
+      <div class="presets">
+        <span>Profils rapides</span>
+        <button type="button" class="chip" data-preset="curieux">Visiteur curieux</button>
+        <button type="button" class="chip" data-preset="acheteur">Acheteur probable</button>
+        <button type="button" class="chip" data-preset="rebond">Rebond rapide</button>
       </div>
 
       <fieldset>
-        <legend>Pages et durées</legend>
+        <legend><b>1</b> Pages et durées</legend>
         <div class="fields">
           <label>Administrative (pages)<input type="number" name="Administrative" min="0" step="1" required></label>
           <label>Administrative_Duration (s)<input type="number" name="Administrative_Duration" min="0" step="any" required></label>
@@ -67,7 +148,7 @@
       </fieldset>
 
       <fieldset>
-        <legend>Indicateurs de session</legend>
+        <legend><b>2</b> Indicateurs de session</legend>
         <div class="fields">
           <label>BounceRates (0 à 1)<input type="number" name="BounceRates" min="0" max="1" step="any" required></label>
           <label>ExitRates (0 à 1)<input type="number" name="ExitRates" min="0" max="1" step="any" required></label>
@@ -77,7 +158,7 @@
       </fieldset>
 
       <fieldset>
-        <legend>Calendrier et visiteur</legend>
+        <legend><b>3</b> Calendrier et visiteur</legend>
         <div class="fields">
           <label>Month
             <select name="Month">
@@ -96,7 +177,7 @@
       </fieldset>
 
       <fieldset>
-        <legend>Contexte technique (codes anonymisés)</legend>
+        <legend><b>4</b> Contexte technique (codes anonymisés)</legend>
         <div class="fields">
           <label>OperatingSystems<input type="number" name="OperatingSystems" min="1" step="1" required></label>
           <label>Browser<input type="number" name="Browser" min="1" step="1" required></label>
@@ -109,9 +190,20 @@
     </form>
 
     <aside class="card result" id="result" aria-live="polite">
-      <div class="muted">Résultat</div>
+      <div class="title">Résultat</div>
+      <div class="gauge">
+        <svg viewBox="0 0 120 120">
+          <defs>
+            <linearGradient id="grad" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0%" stop-color="#818cf8"/><stop offset="100%" stop-color="#ec4899"/>
+            </linearGradient>
+          </defs>
+          <circle class="track" cx="60" cy="60" r="52"/>
+          <circle class="value" id="bar" cx="60" cy="60" r="52"/>
+        </svg>
+        <div class="pct" id="pct">—</div>
+      </div>
       <div class="verdict" id="verdict">—</div>
-      <div class="bar"><span id="bar"></span></div>
       <div id="proba" class="muted">Probabilité d'achat : —</div>
       <div id="error" class="err"></div>
     </aside>
@@ -120,7 +212,7 @@
   <footer>
     <span class="pill" id="health">API : …</span>
     <span class="pill" id="model">modèle : …</span>
-    <a class="muted" href="/docs" target="_blank" rel="noopener">Documentation de l'API</a>
+    <a href="/docs" target="_blank" rel="noopener">Documentation de l'API →</a>
   </footer>
 </main>
 
@@ -129,6 +221,7 @@
   const API = new URLSearchParams(location.search).get("api") || "";
   const INT_FIELDS = ["Administrative","Informational","ProductRelated","OperatingSystems","Browser","Region","TrafficType"];
   const FLOAT_FIELDS = ["Administrative_Duration","Informational_Duration","ProductRelated_Duration","BounceRates","ExitRates","PageValues","SpecialDay"];
+  const CIRC = 2 * Math.PI * 52;
 
   const PRESETS = {
     curieux:  { Administrative:1, Administrative_Duration:20, Informational:0, Informational_Duration:0, ProductRelated:12, ProductRelated_Duration:300, BounceRates:0.02, ExitRates:0.05, PageValues:0, SpecialDay:0, Month:"May", VisitorType:"Returning_Visitor", Weekend:false, OperatingSystems:2, Browser:2, Region:1, TrafficType:2 },
@@ -138,6 +231,11 @@
 
   const form = document.getElementById("form");
   const $ = id => document.getElementById(id);
+
+  function setGauge(p) { // p en pourcentage (0-100) ou null
+    $("bar").style.strokeDashoffset = p === null ? CIRC : CIRC * (1 - p / 100);
+    $("pct").textContent = p === null ? "—" : p.toFixed(0) + "%";
+  }
 
   function fill(values) {
     for (const [k, v] of Object.entries(values)) {
@@ -161,7 +259,7 @@
     $("error").textContent = msg;
     $("verdict").textContent = "—";
     $("verdict").className = "verdict";
-    $("bar").style.width = "0";
+    setGauge(null);
     $("proba").textContent = "Probabilité d'achat : —";
   }
 
@@ -191,10 +289,10 @@
       $("verdict").className = "verdict " + (buy ? "yes" : "no");
       if (typeof body.probability_purchase === "number") {
         const p = body.probability_purchase * 100;
-        $("bar").style.width = p.toFixed(1) + "%";
+        setGauge(p);
         $("proba").textContent = `Probabilité d'achat : ${p.toFixed(1)} %`;
       } else {
-        $("bar").style.width = "0";
+        setGauge(null);
         $("proba").textContent = "Probabilité non fournie par l'API";
       }
     } catch (err) {
