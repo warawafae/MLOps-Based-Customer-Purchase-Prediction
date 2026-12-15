@@ -263,13 +263,13 @@ The interface allows users to enter browsing-session information, select predefi
 
 The following screenshot illustrates a prediction returned by the deployed API. The model estimates a **95.7% purchase probability**, classified as "Achat probable".
 
-![Purchase prediction result](<Interface deploye in AWS cloud_2.webp>)
+![Purchase prediction result](<Interface deploye in AWS cloud_2.png>)
 
 ### AWS ECS deployment status
 
 The ECS service is active and uses Task Definition revision 3. The deployment completed successfully, with one running task and no pending tasks.
 
-![AWS ECS service deployment status](<Ower ECS.webp>)
+![AWS ECS service deployment status](<Ower ECS.png>)
 
 ## Configuration and artifacts
 
