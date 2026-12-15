@@ -28,7 +28,8 @@ This project predicts whether an online shopping session will end in a purchase.
 | **Pipeline** | DVC stages, configurable with `params.yaml` |
 | **Experiment tracking and registry** | MLflow; configured for DagsHub in the shared setup |
 | **Serving** | FastAPI, packaged with Docker |
-| **Cloud** | AWS ECS on Fargate, provisioned with Terraform |
+| **Cloud** | AWS ECS on Fargate, infrastructure provisioned with Terraform |
+| **CI and image publishing** | GitHub Actions and GitHub Container Registry (GHCR) |
 | **Monitoring** | Python checks for input drift, API behavior, and delayed outcomes |
 
 ## Architecture and lifecycle
@@ -47,9 +48,10 @@ flowchart LR
   subgraph Service["Service release"]
     H[Code or dependency change] --> I[GitHub Actions tests]
     I --> J[Build and publish image to GHCR]
-    J -->|Manual image selection and Terraform apply| K[ECS Fargate API]
+    J -->|Manual image selection| K[ECS Fargate API]
   end
 
+  T[Terraform initial infrastructure provisioning] --> K
   G -->|Load champion when the API starts| K
   K -.-> L[Manual monitoring checks]
 ```
@@ -59,9 +61,11 @@ flowchart LR
 | Release | What changes | How it reaches production |
 |---|---|---|
 | **Model** | The registered model version behind the `champion` alias | Run the training pipeline, pass the model gate, run `make promote`, then restart/redeploy the ECS service so the API loads the new champion |
-| **Service** | API code, dependencies, or container configuration | CI tests the code; after a successful push to `main`, GitHub Actions publishes an image to GHCR; a person chooses the tag and deploys it to ECS |
+| **Service** | API code, dependencies, or container configuration | CI tests the code; after a successful push to `main`, GitHub Actions publishes an image to GHCR; a person chooses the tag and updates the ECS service |
 
-The Docker image contains the API source and Python dependencies—not the trained model. At startup, the API loads `models:/purchase-intention-model@champion` from MLflow and keeps it in memory. An already-running API does not automatically notice an alias change. See the [release strategy](docs/RELEASE_STRATEGY.md).
+The Docker image contains the API source and Python dependencies—not the trained model. At startup, the API loads `models:/purchase-intention-model@champion` from MLflow and keeps it in memory. An already-running API does not automatically notice an alias change.
+
+See the [release strategy](docs/RELEASE_STRATEGY.md).
 
 ## Model results
 
@@ -117,7 +121,9 @@ The feature transformer is fitted within each scikit-learn pipeline, on training
 | F1 | 0.60 |
 | ROC-AUC | 0.88 |
 
-After passing the gate, promotion compares the candidate with the current champion. It requires an F1 improvement of at least **0.01**, with recall dropping by no more than **0.02**. Decisions—including refusals and non-promotions—are recorded in `reports/decision_log.jsonl`.
+After passing the gate, promotion compares the candidate with the current champion. It requires an F1 improvement of at least **0.01**, with recall dropping by no more than **0.02**.
+
+Decisions—including refusals and non-promotions—are recorded in `reports/decision_log.jsonl`.
 
 ### Model registry aliases
 
@@ -138,17 +144,19 @@ Both operations change registry state; neither rebuilds the Docker image nor red
 
 ### 1. Install
 
-Use Python 3.12. Create and activate a virtual environment, then install the project requirements and `uv` (DVC stages invoke `uv run`):
+Use Python 3.12. Create and activate a virtual environment, then install the project requirements and `uv` (DVC stages invoke `uv run`).
+
+**macOS / Linux**
 
 ```bash
-# macOS / Linux
 python3.12 -m venv .venv
 source .venv/bin/activate
 python -m pip install -r requirements.txt uv
 ```
 
+**Windows PowerShell**
+
 ```powershell
-# Windows PowerShell
 py -3.12 -m venv .venv
 .\.venv\Scripts\Activate.ps1
 python -m pip install -r requirements.txt uv
@@ -183,7 +191,9 @@ dvc push      # upload DVC-tracked artifacts to the configured remote
 
 ## Run the API
 
-The API must be able to access an MLflow registry containing a `champion` model. Start it locally with:
+The API must be able to access an MLflow registry containing a `champion` model.
+
+Start it locally with:
 
 ```bash
 uvicorn src.api.main:app --host 127.0.0.1 --port 8000
@@ -195,6 +205,8 @@ uvicorn src.api.main:app --host 127.0.0.1 --port 8000
 | `GET /model-info` | Model name, alias, and registry URI configured for the API |
 | `POST /predict` | Validates session features and returns a prediction and purchase probabilities |
 | `/docs` | Interactive OpenAPI documentation |
+
+The web interface is available at `/app/` when served by the API.
 
 Invalid request bodies return `422`. The API validates the input schema and loads the champion once at startup.
 
@@ -219,15 +231,45 @@ python -m src.monitoring.feedback evaluate --scenario degraded
 | Prediction behavior | Predicted-buyer rate vs saved baseline | Warning/critical at 25%/50% relative change |
 | Delayed feedback | Recall, precision, F1, and ROC-AUC against outcomes | Acts only when the 95% confidence interval is below a quality-gate threshold |
 
-Reports are written to `reports/monitoring/`. In the current demonstration, monitoring batches and feedback outcomes are simulated from the test set. These checks do not automatically alert, retrain, or roll back a model. ECS container logs are sent to CloudWatch separately.
+Reports are written to `reports/monitoring/`.
+
+In the current demonstration, monitoring batches and feedback outcomes are simulated from the test set. These checks do not automatically alert, retrain, or roll back a model. ECS container logs are sent to CloudWatch separately.
 
 ## CI, container image, and AWS
 
 - **CI:** GitHub Actions runs the test suite on pushes and pull requests to `main`.
-- **Image publishing:** after CI succeeds for a push to `main`, GitHub Actions builds and publishes `ghcr.io/warawafae/purchase-intention-api` with `latest` and `sha-<commit>` tags.
-- **Deployment:** Terraform provisions the VPC/networking, security group, ECS cluster, Fargate task, service, and CloudWatch log group. ECS deployment is manual; the image tag is selected by a person.
-- **Model update:** after promotion, force a new ECS deployment (or restart the service) to make the API load the current champion. This uses the existing image unless the service code also changed.
-- **Rollback:** model rollback switches the MLflow aliases; service rollback deploys a previous image tag. See [release and rollback instructions](docs/RELEASE_STRATEGY.md).
+- **Image publishing:** After CI succeeds for a push to `main`, GitHub Actions builds and publishes `ghcr.io/warawafae/purchase-intention-api` with `latest` and `sha-<commit>` tags.
+- **Initial infrastructure provisioning:** Terraform was used to provision the AWS infrastructure, including the VPC, networking, security group, ECS cluster, Fargate task definition, and ECS service.
+- **Initial application deployment:** The initial AWS deployment was performed using the provisioned Terraform infrastructure.
+- **Subsequent application releases:** New Docker image versions are deployed manually through the AWS ECS Console. This involves creating a new task definition revision with the selected image tag and updating the existing ECS service.
+- **Model update:** After promotion, force a new ECS deployment (or restart the service) to make the API load the current champion. This uses the existing image unless the service code also changed.
+- **Rollback:** Model rollback switches the MLflow aliases; service rollback deploys a previous image tag.
+
+The project therefore uses **Infrastructure as Code for initial infrastructure provisioning**, while subsequent application deployments are deliberately performed manually. There is no automatic Continuous Deployment pipeline.
+
+See [release and rollback instructions](docs/RELEASE_STRATEGY.md).
+
+## Deployed application on AWS
+
+The application is deployed on **AWS ECS Fargate** and exposes a web interface for online purchase-intention predictions.
+
+### Web application
+
+The interface allows users to enter browsing-session information, select predefined visitor profiles, and request a prediction from the deployed machine learning model.
+
+![Deployed purchase-intention prediction interface](<Interface deploye in AWS cloud_1.png>)
+
+### Prediction example
+
+The following screenshot illustrates a prediction returned by the deployed API. The model estimates a **95.7% purchase probability**, classified as "Achat probable".
+
+![Purchase prediction result](<Interface deploye in AWS cloud_2.webp>)
+
+### AWS ECS deployment status
+
+The ECS service is active and uses Task Definition revision 3. The deployment completed successfully, with one running task and no pending tasks.
+
+![AWS ECS service deployment status](<Ower ECS.webp>)
 
 ## Configuration and artifacts
 
@@ -247,13 +289,14 @@ src/
   models/        training, evaluation, quality gate, promotion, rollback
   api/           FastAPI prediction service
   monitoring/    drift, API probe, simulated feedback loop
-tests/           focused tests for API, gates, preprocessing, and monitoring
-data/            DVC pointers for raw and generated datasets
-reports/         metrics, decisions, and monitoring reports
-evidence/        accepted/rejected gate and lifecycle examples
+tests/            focused tests for API, gates, preprocessing, and monitoring
+data/             DVC pointers for raw and generated datasets
+reports/          metrics, decisions, and monitoring reports
+evidence/         accepted/rejected gate and lifecycle examples
 docs/             data dictionary, evidence matrix, release strategy
-infrastructure/  Terraform for AWS deployment
-.github/         CI and GHCR publishing workflows
+infrastructure/   Terraform for AWS deployment
+.github/          CI and GHCR publishing workflows
+frontend/         web interface served by the API
 ```
 
 ## Known limitations
@@ -262,4 +305,5 @@ infrastructure/  Terraform for AWS deployment
 - Model promotion, ECS deployment, and rollback are intentionally manual. There is no canary rollout or automatic retraining.
 - CI runs tests but not `dvc repro`, which requires access to the DVC data remote.
 - Terraform uses the default local state backend unless configured otherwise outside this repository.
+- The deployed application uses a public IP address that may change when ECS tasks are replaced.
 - See [EVIDENCE.md](docs/EVIDENCE.md) for the requirement-to-proof map and [DATA_DICTIONARY.md](docs/DATA_DICTIONARY.md) for feature definitions and caveats.
